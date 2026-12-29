@@ -336,6 +336,170 @@
   @media (prefers-reduced-motion: reduce) {
     .flame-outer, .flame-outer-fast, .flame-inner, .flame-glow, .ember-1, .ember-2, .ember-3, .burst-card, .burst-spark { animation: none !important; }
   }
+  /* Liquid Glass & Spring Physics */
+  body {
+    padding-bottom: 108px;
+    background:
+      radial-gradient(62% 48% at 12% 8%, rgba(255,118,92,0.22) 0%, transparent 65%),
+      radial-gradient(56% 48% at 88% 14%, rgba(56,189,248,0.22) 0%, transparent 68%),
+      radial-gradient(54% 46% at 72% 86%, rgba(52,211,153,0.16) 0%, transparent 66%),
+      linear-gradient(160deg, #F5F7FA 0%, #EBF0F6 50%, #F2F5F8 100%);
+    background-attachment: fixed;
+  }
+  html.dark body {
+    background:
+      radial-gradient(60% 46% at 12% 10%, rgba(255,68,79,0.18) 0%, transparent 64%),
+      radial-gradient(55% 45% at 88% 16%, rgba(14,165,233,0.18) 0%, transparent 66%),
+      linear-gradient(160deg, #090C11 0%, #0E141C 52%, #0A0F14 100%);
+    background-attachment: fixed;
+  }
+  .card, .stat-card {
+    background: linear-gradient(145deg, rgba(255,255,255,0.74), rgba(255,255,255,0.52));
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1px solid rgba(255,255,255,0.78);
+    border-radius: 22px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.92), 0 14px 34px -18px rgba(15,23,42,0.18);
+  }
+  html.dark .card, html.dark .stat-card {
+    background: linear-gradient(145deg, rgba(255,255,255,0.10), rgba(255,255,255,0.045));
+    border: 1px solid rgba(255,255,255,0.14);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 16px 40px -18px rgba(0,0,0,0.65);
+  }
+  header.topbar {
+    background: rgba(255,255,255,0.68);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border-bottom: 1px solid rgba(255,255,255,0.75);
+  }
+  html.dark header.topbar {
+    background: rgba(16,22,30,0.72);
+    border-bottom: 1px solid rgba(255,255,255,0.10);
+  }
+  nav.desktop-nav { display: none !important; }
+  .btn-primary {
+    background: linear-gradient(90deg, #FF551A, #FF1F42);
+    border-radius: 99px;
+    box-shadow: 0 8px 20px -8px rgba(255,31,66,0.55);
+  }
+  .btn-primary, .btn-secondary, .btn-done, .set-btn, .seg-btn {
+    transition: transform 220ms cubic-bezier(0.34,1.56,0.64,1), background 160ms;
+  }
+  .btn-primary:active, .btn-secondary:active, .btn-done:active, .set-btn:active {
+    transform: scale(0.94); transition-duration: 90ms;
+  }
+  /* Floating Liquid Glass Taskbar with Gooey Droplet */
+  .dock-wrap {
+    position: fixed; bottom: 14px; left: 0; right: 0; z-index: 40;
+    display: flex; justify-content: center; padding: 0 12px; pointer-events: none;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .liquid-dock {
+    pointer-events: auto; position: relative; width: 100%; max-width: 440px;
+    border-radius: 28px; padding: 6px; user-select: none; touch-action: none;
+    background: linear-gradient(180deg, rgba(255,255,255,0.70), rgba(255,255,255,0.48));
+    backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid rgba(255,255,255,0.85);
+    box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.96), 0 20px 44px -14px rgba(15,23,42,0.24);
+  }
+  html.dark .liquid-dock {
+    background: linear-gradient(180deg, rgba(30,38,48,0.70), rgba(18,24,32,0.58));
+    border: 1px solid rgba(255,255,255,0.16);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 24px 48px -14px rgba(0,0,0,0.72);
+  }
+  .dock-track {
+    position: relative; display: grid; grid-template-columns: repeat(4, 1fr);
+    height: 54px; cursor: grab;
+  }
+  .dock-track:active { cursor: grabbing; }
+  .dock-goo-layer { position: absolute; inset: 0; pointer-events: none; filter: url(#lg-goo); }
+  .dock-blob {
+    position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 22px;
+    background: rgba(255,255,255,0.92); will-change: transform;
+  }
+  html.dark .dock-blob { background: rgba(255,64,80,0.32); }
+  .dock-trail {
+    position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 22px;
+    background: rgba(255,77,77,0.24); will-change: transform; opacity: 0;
+  }
+  .dock-sheen {
+    position: absolute; top: 2px; bottom: 2px; left: 0; border-radius: 22px; pointer-events: none;
+    background: linear-gradient(165deg, rgba(255,255,255,0.92), rgba(255,255,255,0.48) 54%, rgba(255,224,218,0.55));
+    border: 1px solid rgba(255,255,255,0.92);
+    box-shadow: inset 0 2px 3px rgba(255,255,255,0.98), 0 6px 16px -4px rgba(255,48,72,0.22);
+    will-change: transform;
+  }
+  html.dark .dock-sheen {
+    background: linear-gradient(165deg, rgba(255,118,92,0.34), rgba(255,60,82,0.22) 55%, rgba(255,255,255,0.12));
+    border: 1px solid rgba(255,200,190,0.34);
+  }
+  .dock-item {
+    position: relative; z-index: 2; background: none; border: none; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-size: 11px; font-weight: 700; color: #525E6A; transition: transform 180ms, color 180ms;
+  }
+  html.dark .dock-item { color: #A1AEB9; }
+  .dock-item.active { color: #FF1F42; transform: scale(1.06); }
+  html.dark .dock-item.active { color: #FF7875; }
+  /* Full-Screen Video-Accurate Streak Up Overlay */
+  .su-overlay {
+    position: fixed; inset: 0; z-index: 90; background: #fff;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 32px 24px calc(24px + env(safe-area-inset-bottom, 0px)); overflow: hidden;
+  }
+  html.dark .su-overlay { background: #0B0F14; }
+  .su-center { flex: 1; width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .su-stack { display: flex; flex-direction: column; align-items: center; transition: transform 500ms cubic-bezier(0.22,1,0.36,1); }
+  .su-stack.lifted { transform: translateY(-28px); }
+  .su-stage { position: relative; width: 160px; height: 160px; display: flex; align-items: center; justify-content: center; }
+  .su-num-wrap { position: relative; height: 80px; display: flex; align-items: center; justify-content: center; overflow: hidden; margin-top: 4px; }
+  .su-num { font-family: var(--mono); font-size: 72px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; color: #FF1F42; }
+  .su-num.gray { color: #D1D5DA; }
+  .su-num-out { position: absolute; color: rgba(255,46,77,0.28); animation: su-out 420ms ease-in forwards; }
+  .su-num-in { animation: su-in 520ms cubic-bezier(0.22,1,0.36,1) forwards; }
+  .su-label { font-size: 26px; font-weight: 800; color: #FF1F42; animation: su-up 420ms cubic-bezier(0.22,1,0.36,1) forwards; }
+  .su-gray-in { animation: su-gray 320ms cubic-bezier(0.34,1.56,0.64,1) forwards; }
+  .su-bean { animation: su-bean 380ms cubic-bezier(0.22,1,0.36,1) forwards; }
+  .su-ignite { animation: su-ign 620ms cubic-bezier(0.22,1,0.36,1) forwards; }
+  .su-bar-wrap { width: 100%; margin-top: 8px; transition: all 480ms cubic-bezier(0.22,1,0.36,1); }
+  .su-bar-wrap.hidden-bar { opacity: 0; transform: translateY(28px) scale(0.95); pointer-events: none; }
+  .su-wd-row { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; margin-bottom: 10px; font-size: 13px; font-weight: 700; color: #9DA5AD; }
+  .su-wd-row .hot { color: #FF1F42; }
+  .su-track-box { position: relative; height: 40px; display: flex; align-items: center; }
+  .su-circles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; justify-items: center; }
+  .su-dot { width: 32px; height: 32px; border-radius: 99px; background: #E5E8EC; display:flex; align-items:center; justify-content:center; }
+  .su-dot.shield { width: 36px; height: 36px; border: 1.5px solid #DCE1E8; background: #ECEFF3; color: #9DA5AD; }
+  html.dark .su-dot { background: #1F2630; }
+  html.dark .su-dot.shield { border-color: #2E3845; background: #1E252F; color: #7C8691; }
+  .su-capsule { position: absolute; left: calc(7.1428% - 16px); width: calc(57.1428% + 32px); height: 32px; border-radius: 99px; background: #E5E8EC; overflow: hidden; }
+  html.dark .su-capsule { background: #1F2630; }
+  .su-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #FF9914, #FF551A 52%, #FF1F42); box-shadow: 0 4px 16px -3px rgba(255,46,77,0.45); transition: width 480ms cubic-bezier(0.34,1.35,0.64,1); }
+  .su-checks { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); align-items: center; justify-items: center; color: #fff; font-weight: 900; font-size: 15px; pointer-events: none; }
+  .su-check-pop { animation: su-chk 380ms cubic-bezier(0.34,1.56,0.64,1) forwards; }
+  .su-drop-layer { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, 1fr); pointer-events: none; }
+  .su-drop-slot { grid-column: 5; position: relative; display: flex; justify-content: center; }
+  .su-droplet { position: absolute; top: -18px; width: 38px; height: 22px; border-radius: 99px; background: linear-gradient(180deg, #FF5540, #FF1F42); box-shadow: 0 6px 14px -2px rgba(255,31,66,0.5); }
+  .su-droplet.hover { animation: su-dhov 420ms cubic-bezier(0.34,1.56,0.64,1) forwards; }
+  .su-droplet.fall { animation: su-dfall 440ms cubic-bezier(0.55,0,1,0.45) forwards; }
+  .su-actions { width: 100%; max-width: 420px; display: flex; gap: 12px; transition: opacity 420ms, transform 420ms; }
+  .su-actions.hidden-bar { opacity: 0; transform: translateY(20px); pointer-events: none; }
+  .su-btn-cont {
+    flex: 1; height: 48px; border: none; border-radius: 16px; background: #1CB0F6; color: #fff;
+    font-size: 15px; font-weight: 800; letter-spacing: 0.03em; cursor: pointer;
+    border-bottom: 4px solid #1189C4;
+  }
+  .su-btn-cont:active { transform: translateY(2px); border-bottom-width: 2px; }
+  .su-exit-ring { width: 140px; height: 92px; border-radius: 99px; border: 18px solid #FF2E4D; animation: su-exit 460ms cubic-bezier(0.22,1,0.36,1) forwards; }
+  @keyframes su-gray { 0%{ transform:scale(.5); opacity:0; } 65%{ transform:scale(1.08); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
+  @keyframes su-bean { 0%{ transform:scale(1); opacity:.2; } 40%{ transform:scaleX(1.3) scaleY(.62) rotate(-14deg); opacity:1; } 100%{ transform:scaleX(1.22) scaleY(.66) rotate(-10deg); opacity:1; } }
+  @keyframes su-ign { 0%{ transform:scaleX(1.3) scaleY(.55) translateY(22px) rotate(-10deg); opacity:.8; } 38%{ transform:scaleX(.84) scaleY(1.24) translateY(-14px) rotate(3deg); opacity:1; } 70%{ transform:scaleX(1.08) scaleY(.94) translateY(2px); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
+  @keyframes su-out { 0%{ transform:translateY(0); opacity:.55; } 100%{ transform:translateY(48px) scale(.86); opacity:0; } }
+  @keyframes su-in { 0%{ transform:translateY(-54px) scale(.88); opacity:0; } 60%{ transform:translateY(6px) scale(1.08); opacity:1; } 100%{ transform:translateY(0) scale(1); opacity:1; } }
+  @keyframes su-up { 0%{ transform:translateY(14px); opacity:0; } 100%{ transform:translateY(0); opacity:1; } }
+  @keyframes su-dhov { 0%{ transform:translateY(-36px) scale(.5); opacity:0; } 100%{ transform:translateY(-10px) scale(1); opacity:1; } }
+  @keyframes su-dfall { 0%{ transform:translateY(-10px) scale(1); opacity:1; } 55%{ transform:translateY(18px) scale(1.3,.52); opacity:1; } 100%{ transform:translateY(14px) scale(1); opacity:0; } }
+  @keyframes su-chk { 0%{ transform:scale(.2); opacity:0; } 60%{ transform:scale(1.28); opacity:1; } 100%{ transform:scale(1); opacity:1; } }
+  @keyframes su-exit { 0%{ transform:scale(.2); opacity:0; } 40%{ transform:scale(1.08); opacity:1; } 100%{ transform:scale(1.65); opacity:0; } }
 </style>
 </head>
 <body>
@@ -372,20 +536,29 @@
   </footer>
 </main>
 
-<nav class="mobile-nav" aria-label="Menu di động">
-  <button class="mob-btn active" data-tab="today"><span>●</span><span>Hôm nay</span></button>
-  <button class="mob-btn" data-tab="schedule"><span>▦</span><span>Lộ trình</span></button>
-  <button class="mob-btn" data-tab="stats"><span>▟</span><span>Thống kê</span></button>
-  <button class="mob-btn" data-tab="reminder"><span>◷</span><span>Nhắc nhở</span></button>
-</nav>
+<div class="dock-wrap">
+  <svg style="position:absolute;width:0;height:0;pointer-events:none;" aria-hidden="true">
+    <defs><filter id="lg-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur"/><feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="goo"/><feBlend in="SourceGraphic" in2="goo"/></filter></defs>
+  </svg>
+  <nav class="liquid-dock" aria-label="Thanh tác vụ chính">
+    <div class="dock-track" id="dockTrack">
+      <div class="dock-goo-layer"><div class="dock-trail" id="dockTrail"></div><div class="dock-blob" id="dockBlob"></div></div>
+      <div class="dock-sheen" id="dockSheen"></div>
+      <button class="dock-item active" data-tab="today"><span>●</span><span>Hôm nay</span></button>
+      <button class="dock-item" data-tab="schedule"><span>▦</span><span>Lộ trình</span></button>
+      <button class="dock-item" data-tab="stats"><span>▟</span><span>Thống kê</span></button>
+      <button class="dock-item" data-tab="reminder"><span>◷</span><span>Nhắc nhở</span></button>
+    </div>
+  </nav>
+</div>
 
-<div id="burstRoot" class="burst-overlay hidden" aria-live="polite"></div>
+<div id="burstRoot" class="su-overlay hidden" role="dialog" aria-modal="true"></div>
 <div id="toast" class="toast" role="alert"></div>
 
 <script>
 (function(){
   const STORAGE_KEY = 'chong_day_streak_standalone_v1';
-  const EMBEDDED = {"version":1,"startDate":"2026-12-24","planDays":30,"records":{"2026-12-24":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:51.890Z"},"2026-12-25":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:52.834Z"},"2026-12-26":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:53.386Z"},"2026-12-27":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:54.058Z"},"2026-12-28":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:54.593Z"},"2026-12-29":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:55.073Z"},"2026-12-30":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","completedAt":"2026-12-24T16:26:41.920Z","note":""},"2027-01-02":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:53.094Z"},"2027-01-01":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:53.829Z"},"2026-12-31":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:54.509Z"},"2027-01-03":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:55.310Z"},"2027-01-04":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:55.526Z"},"2027-01-05":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:56.010Z"},"2027-01-06":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:56.690Z"},"2027-01-07":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:27:01.754Z"},"2027-01-13":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:27:03.029Z"}},"reminder":{"enabled":false,"time":"07:00","daysOfWeek":[0,1,2,3,4,5,6],"message":"Đến giờ chống đẩy rồi! Hoàn thành mục tiêu để giữ vững streak hôm nay.","soundEnabled":true},"theme":"light"};
+  const EMBEDDED = {"version":1,"startDate":"2026-12-24","planDays":30,"records":{"2026-12-24":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:51.890Z"},"2026-12-25":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:52.834Z"},"2026-12-26":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:53.386Z"},"2026-12-27":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:54.058Z"},"2026-12-28":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:20:54.593Z"},"2026-12-29":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","completedAt":"2026-12-29T05:39:05.382Z","note":""},"2026-12-30":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","completedAt":"2026-12-24T16:26:41.920Z","note":""},"2027-01-02":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:53.094Z"},"2027-01-01":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:53.829Z"},"2026-12-31":{"completed":true,"reps":30,"setsDone":[true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:54.509Z"},"2027-01-03":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:55.310Z"},"2027-01-04":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:55.526Z"},"2027-01-05":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:56.010Z"},"2027-01-06":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:26:56.690Z"},"2027-01-07":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:27:01.754Z"},"2027-01-13":{"completed":true,"reps":50,"setsDone":[true,true,true,true,true],"setScheme":"10","note":"","completedAt":"2026-12-24T16:27:03.029Z"}},"reminder":{"enabled":false,"time":"07:00","daysOfWeek":[0,1,2,3,4,5,6],"message":"Đến giờ chống đẩy rồi! Hoàn thành mục tiêu để giữ vững streak hôm nay.","soundEnabled":true},"theme":"light"};
   const WEEKDAYS_SHORT = ['CN','T2','T3','T4','T5','T6','T7'];
   const WEEKDAYS_FULL = ['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
   const ICS_DAYS = ['SU','MO','TU','WE','TH','FR','SA'];
@@ -607,16 +780,69 @@
       + (isLit && isStrong ? '<ellipse cx="32" cy="45" rx="' + (isLegend?'5.2':'3.8') + '" ry="' + (isLegend?'6.5':'4.8') + '" fill="#FFFDF2" fill-opacity="' + (isLegend?'0.92':'0.7') + '" class="flame-inner"/>' : '')
       + '</svg></span>';
   }
-  let burstTimer = null;
+  let suTimers = [];
+  function clearSu(){ suTimers.forEach(t=>clearTimeout(t)); suTimers = []; }
+  function playIgniteSfx(){
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      const ctx = new Ctx(), now = ctx.currentTime;
+      [523.25,659.25,783.99,1046.5].forEach((f,i)=>{
+        const o=ctx.createOscillator(), g=ctx.createGain();
+        o.type=i===3?'triangle':'sine'; o.frequency.setValueAtTime(f, now+i*0.065);
+        g.gain.setValueAtTime(0.001, now+i*0.065); g.gain.exponentialRampToValueAtTime(i===3?0.14:0.1, now+i*0.065+0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, now+i*0.065+0.55); o.connect(g); g.connect(ctx.destination);
+        o.start(now+i*0.065); o.stop(now+i*0.065+0.58);
+      });
+    } catch(e){}
+  }
+  function playSplashSfx(){
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      const ctx = new Ctx(), now = ctx.currentTime, o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(340, now); o.frequency.exponentialRampToValueAtTime(760, now+0.085);
+      o.frequency.exponentialRampToValueAtTime(520, now+0.16); g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.16, now+0.02); g.gain.exponentialRampToValueAtTime(0.001, now+0.19);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now+0.21);
+    } catch(e){}
+  }
+  function renderSu(streak, stNum){
+    const root = document.getElementById('burstRoot'); if (!root) return;
+    if (stNum === 6) {
+      root.innerHTML = '<div style="margin:auto;"><div class="su-exit-ring"></div></div>';
+      return;
+    }
+    const prev = Math.max(0, streak - 1);
+    const tk = todayKey();
+    const days = [];
+    for (let i=0;i<7;i++){ const dk = addDays(tk, i-4); days.push({ lbl: WEEKDAYS_SHORT[parseKey(dk).getDay()], isToday: i===4, idx: i }); }
+    const flameHtml = stNum === 0
+      ? '<svg viewBox="0 0 120 120" class="su-gray-in" style="width:142px;height:142px;" fill="none"><path d="M66 13C76 28 96 42 96 68C96 90 80 105 60 105C39 105 24 90 24 68C24 56 29 45 36 37C37 44 41 48 45 50C42 35 52 21 66 13Z" fill="#D1D5DA"/><path d="M60 52C67 62 74 70 74 80C74 88 68 94 60 94C52 94 46 88 46 80C46 70 53 62 60 52Z" fill="#fff"/></svg>'
+      : stNum === 1
+      ? '<svg viewBox="0 0 140 100" class="su-bean" style="width:154px;height:110px;" fill="none"><ellipse cx="70" cy="84" rx="46" ry="12" fill="#FF2E4D" fill-opacity="0.22"/><path d="M28 54C28 28 60 16 86 24C112 32 118 56 106 72C94 86 58 88 38 76C28 70 28 62 28 54Z" fill="#FF1F42"/><path d="M48 56C48 44 66 38 80 42C94 46 95 60 88 67C81 74 62 75 53 68C48 64 48 60 48 56Z" fill="#fff"/></svg>'
+      : '<div class="su-ignite"><svg viewBox="0 0 120 120" style="width:144px;height:144px;overflow:visible;" fill="none"><defs><linearGradient id="sfo" x1="60" y1="108" x2="60" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF1538"/><stop offset="55%" stop-color="#FF2E4D"/><stop offset="100%" stop-color="#FF4F2B"/></linearGradient><linearGradient id="sfm" x1="60" y1="102" x2="60" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF521B"/><stop offset="100%" stop-color="#FFB833"/></linearGradient></defs><ellipse cx="60" cy="102" rx="34" ry="11" fill="#FF2E4D" fill-opacity="0.28"/><path d="M66 13C76 28 96 42 96 68C96 90 80 105 60 105C39 105 24 90 24 68C24 56 29 45 36 37C37 44 41 48 45 50C42 35 52 21 66 13Z" fill="url(#sfo)" class="flame-outer"/><path d="M64 31C72 42 86 52 86 71C86 87 74 99 60 99C45 99 34 87 34 71C34 61 38 53 43 47C44 52 47 55 50 56C48 45 54 37 64 31Z" fill="url(#sfm)" class="flame-inner"/><path d="M60 55C66 64 73 71 73 80C73 88 67 94 60 94C53 94 47 88 47 80C47 71 54 64 60 55Z" fill="#fff" class="flame-inner"/></svg></div>';
+    root.innerHTML = '<div></div><div class="su-center"><div class="su-stack ' + (stNum>=4?'lifted':'') + '"><div class="su-stage">' + flameHtml + '</div><div class="su-num-wrap">'
+      + (stNum===1 ? '<span class="su-num gray">' + prev + '</span>' : stNum>=2 ? '<span class="su-num su-num-out">' + prev + '</span><span class="su-num su-num-in">' + streak + '</span>' : '')
+      + '</div><div style="height:36px;">' + (stNum>=3 ? '<div class="su-label">ngày streak</div>' : '') + '</div></div>'
+      + '<div class="su-bar-wrap ' + (stNum>=4?'':'hidden-bar') + '"><div class="su-wd-row">' + days.map(d=>'<span class="' + (d.isToday && stNum>=5?'hot':'') + '">' + d.lbl + '</span>').join('') + '</div>'
+      + '<div class="su-track-box"><div class="su-circles">' + days.map(d=> d.idx===6 ? '<div class="su-dot shield"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" opacity="0.65"><path d="M12 2L4 5v6c0 5.25 3.4 10.1 8 11 4.6-.9 8-5.75 8-11V5l-8-3z"/></svg></div>' : '<div class="su-dot"></div>').join('') + '</div>'
+      + '<div class="su-capsule"><div class="su-fill" style="width:' + (stNum>=5?'100%':'calc(75% + 8px)') + ';"></div></div>'
+      + '<div class="su-drop-layer"><div class="su-drop-slot">' + (stNum===4 ? '<div class="su-droplet hover"></div>' : stNum===5 ? '<div class="su-droplet fall"></div>' : '') + '</div></div>'
+      + '<div class="su-checks">' + days.map(d=>'<span>' + (d.idx<4 || (d.idx===4 && stNum>=5) ? '<span class="' + (d.idx===4?'su-check-pop':'') + '">✓</span>' : '') + '</span>').join('') + '</div></div>'
+      + '<p style="text-align:center;font-size:14px;color:var(--muted);margin-top:18px;">Hãy tiếp tục chống đẩy vào ngày mai để nâng lên <strong style="color:var(--text);">' + (streak+1) + '</strong> nhé!</p></div></div>'
+      + '<div class="su-actions ' + (stNum>=4?'':'hidden-bar') + '"><button class="su-btn-cont" id="suCloseBtn">TIẾP TỤC</button></div>';
+    const cb = document.getElementById('suCloseBtn');
+    if (cb) cb.onclick = ()=>{ clearSu(); renderSu(streak, 6); suTimers.push(setTimeout(()=>{ root.classList.add('hidden'); root.innerHTML=''; }, 450)); };
+  }
   function triggerBurst(streak){
-    const root = document.getElementById('burstRoot');
-    if (!root) return;
-    const angles = [0,35,70,110,145,180,215,250,290,325];
-    const sparks = angles.map(a=>'<span class="burst-spark" style="--ang:' + a + 'deg;background:' + (a%70===0?'#FFD166':'#D9481E') + ';"></span>').join('');
-    root.innerHTML = '<div class="burst-card"><div style="position:relative;width:80px;height:80px;display:flex;align-items:center;justify-content:center;margin:0 auto;">' + sparks + flameSvg(Math.max(1,streak), false, 'lg') + '</div><div class="mono" style="font-size:28px;font-weight:800;color:var(--accent);margin-top:4px;">' + streak + ' ngày</div><div style="font-size:14px;font-weight:600;margin-top:2px;">' + flameTierLabel(streak, false) + '!</div></div>';
+    const root = document.getElementById('burstRoot'); if (!root) return;
+    clearSu();
     root.classList.remove('hidden');
-    clearTimeout(burstTimer);
-    burstTimer = setTimeout(()=>{ root.classList.add('hidden'); root.innerHTML = ''; }, 1900);
+    renderSu(streak, 0);
+    suTimers.push(setTimeout(()=>renderSu(streak, 1), 280));
+    suTimers.push(setTimeout(()=>{ renderSu(streak, 2); if (state.reminder.soundEnabled) playIgniteSfx(); }, 640));
+    suTimers.push(setTimeout(()=>renderSu(streak, 3), 1240));
+    suTimers.push(setTimeout(()=>renderSu(streak, 4), 1680));
+    suTimers.push(setTimeout(()=>{ renderSu(streak, 5); if (state.reminder.soundEnabled) playSplashSfx(); }, 2280));
   }
 
   function toggleDayComplete(dateKey, targetReps){
@@ -839,9 +1065,12 @@
           <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); font-size:13px; color:var(--muted);">
             <div style="display:flex; align-items:center; gap:12px;">
               ${flameSvg(st.currentStreak, st.needsToday, 'md')}
-              <div>
-                <div style="color:var(--text); font-weight:700;">${flameTierLabel(st.currentStreak, st.needsToday)}</div>
-                <div style="font-size:12px;">${st.currentStreak > 0 ? (st.needsToday ? 'Đang giữ ' + st.currentStreak + ' ngày — tích hôm nay để không tắt lửa.' : 'Đang cháy liên tục ' + st.currentStreak + ' ngày.') : 'Hoàn thành hôm nay để thắp ngọn lửa đầu tiên.'}</div>
+              <div style="flex:1; min-width:0;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <div style="color:var(--text); font-weight:700;">${flameTierLabel(st.currentStreak, st.needsToday)}</div>
+                  <button class="btn-secondary" style="padding:4px 10px; font-size:11.5px; border-radius:99px;" onclick="window.__app.previewStreak()">Xem hiệu ứng</button>
+                </div>
+                <div style="font-size:12px; margin-top:2px;">${st.currentStreak > 0 ? (st.needsToday ? 'Đang giữ ' + st.currentStreak + ' ngày — tích hôm nay để không tắt lửa.' : 'Đang cháy liên tục ' + st.currentStreak + ' ngày.') : 'Hoàn thành hôm nay để thắp ngọn lửa đầu tiên.'}</div>
               </div>
             </div>
             <div style="margin-top:10px;"><strong style="color:var(--text);">Nhắc nhở hàng ngày:</strong> ${state.reminder.enabled ? 'Đang bật lúc ' + state.reminder.time : 'Đang tắt — vào mục Nhắc nhở để cài giờ.'}</div>
@@ -1230,6 +1459,7 @@
     },
     setStartDate(v){ if (v) { state.startDate = v; saveState(); render(); showToast('Đã cập nhật ngày bắt đầu.'); } },
     setPlanDays(v){ state.planDays = Number(v)||30; saveState(); render(); },
+    previewStreak(){ const st = getStats(); triggerBurst(Math.max(1, st.currentStreak || 1)); },
     toggleTheme(){ state.theme = state.theme === 'dark' ? 'light' : 'dark'; saveState(); render(); },
     resetAll(){
       if (confirm('Bạn có chắc muốn xóa toàn bộ tiến độ chống đẩy và bắt đầu lại?')) {
@@ -1249,7 +1479,70 @@
     toggleDayComplete(todayKey(), st.todayTarget);
   });
 
+  const TAB_ORDER = ['today','schedule','stats','reminder'];
+  let dockPos = 0, dockVel = 0, trailPos = 0, trailVel = 0, dockTarget = 0, dockRaf = null, dockLast = 0, dockDragging = false;
+  function applyDock(){
+    const tr = document.getElementById('dockTrack'), bl = document.getElementById('dockBlob'), tl = document.getElementById('dockTrail'), sh = document.getElementById('dockSheen');
+    if (!tr || !bl || !tl || !sh) return;
+    const sw = tr.clientWidth / 4; if (sw <= 0) return;
+    const stretch = Math.min(0.42, Math.abs(dockVel) * 0.032);
+    const sy = Math.max(0.76, 1 - stretch * 0.44) + (dockDragging ? 0.06 : 0);
+    const sx = 1 + stretch + (dockDragging ? 0.06 : 0);
+    const dist = Math.abs(dockPos - trailPos), ts = Math.max(0.35, 1 - dist * 0.25);
+    bl.style.width = sw + 'px'; bl.style.transform = 'translate3d(' + (dockPos*sw) + 'px,0,0) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+    sh.style.width = sw + 'px'; sh.style.transform = bl.style.transform;
+    tl.style.width = sw + 'px'; tl.style.transform = 'translate3d(' + (trailPos*sw) + 'px,0,0) scale(' + (ts*0.86).toFixed(3) + ',' + (ts*0.78).toFixed(3) + ')';
+    tl.style.opacity = dist > 0.025 ? '0.88' : '0';
+  }
+  function kickDock(){
+    if (dockRaf) return;
+    dockLast = performance.now();
+    const tick = now => {
+      const dt = Math.min(0.032, Math.max(0.004, (now - dockLast)/1000)); dockLast = now;
+      const k = dockDragging ? 360 : 240, d = dockDragging ? 26 : 16.5;
+      dockVel += ((dockTarget - dockPos)*k - dockVel*d)*dt; dockPos += dockVel*dt;
+      trailVel += ((dockPos - trailPos)*145 - trailVel*15)*dt; trailPos += trailVel*dt;
+      applyDock();
+      if (!dockDragging && Math.abs(dockTarget-dockPos)<0.002 && Math.abs(dockVel)<0.004 && Math.abs(dockPos-trailPos)<0.004) {
+        dockPos = trailPos = dockTarget; dockVel = trailVel = 0; applyDock(); dockRaf = null; return;
+      }
+      dockRaf = requestAnimationFrame(tick);
+    };
+    dockRaf = requestAnimationFrame(tick);
+  }
+  const origSwitch = window.__app.switchTab;
+  window.__app.switchTab = function(t){
+    const idx = Math.max(0, TAB_ORDER.indexOf(t));
+    dockTarget = idx; kickDock();
+    origSwitch(t);
+  };
+  const dTrack = document.getElementById('dockTrack');
+  if (dTrack) {
+    const idxFromX = x => { const r = dTrack.getBoundingClientRect(); return Math.max(0, Math.min(3, ((x - r.left)/r.width)*4 - 0.5)); };
+    dTrack.addEventListener('pointerdown', e => {
+      dockDragging = true; dTrack.setPointerCapture(e.pointerId);
+      dockTarget = idxFromX(e.clientX); kickDock();
+    });
+    dTrack.addEventListener('pointermove', e => {
+      if (!dockDragging) return;
+      dockTarget = idxFromX(e.clientX); kickDock();
+    });
+    const endDrag = e => {
+      if (!dockDragging) return;
+      dockDragging = false;
+      try { dTrack.releasePointerCapture(e.pointerId); } catch(err){}
+      const nearest = Math.round(idxFromX(e.clientX));
+      dockTarget = nearest; kickDock();
+      const next = TAB_ORDER[nearest];
+      if (next && next !== activeTab) window.__app.switchTab(next);
+    };
+    dTrack.addEventListener('pointerup', endDrag);
+    dTrack.addEventListener('pointercancel', endDrag);
+    window.addEventListener('resize', applyDock);
+  }
+
   render();
+  setTimeout(applyDock, 30);
   setInterval(checkReminderBanner, 30000);
 })();
 </script>
