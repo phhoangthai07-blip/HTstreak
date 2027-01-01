@@ -161,15 +161,41 @@
   .kpi-u { font-size: 13px; color: var(--ink); margin-left: 4px; }
   .prog-track { height: 16px; border-radius: 99px; border: 2.5px solid var(--ink); background: #E2E8F0; overflow: hidden; margin-top: 6px; }
   .prog-fill { height: 100%; border-radius: 99px; background: #58CC02; transition: width 300ms ease; }
+  .d14-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .d14-leg { display: flex; align-items: center; gap: 9px; font-size: 10px; font-weight: 700; color: #64748B; }
+  .d14-lg { display: inline-flex; align-items: center; gap: 4px; }
+  .d14-sw { width: 10px; height: 10px; border-radius: 99px; border: 1.5px solid var(--ink); display: inline-block; }
   .d14 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 8px; }
   .d14-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; }
   .d14-box { width: 34px; height: 34px; border-radius: 11px; border: 2.5px solid var(--ink); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; }
-  .d14-box.done { background: #58CC02; color: #fff; font-size: 14px; }
+  .d14-box.done-am { background: #1CB0F6; color: #fff; font-size: 14px; }
+  .d14-box.done-pm { background: #FF5FA2; color: #fff; font-size: 14px; }
+  .d14-box.done-nt { background: #FF3B30; color: #fff; font-size: 14px; }
   .d14-box.today { background: #FFF3C4; color: var(--ink); }
   .d14-box.fut { background: #F8FAFC; border-color: #CBD5E1; color: #94A3B8; }
   .d14-box.miss { background: #FFE4E6; border-color: rgba(24,34,48,0.4); color: #E11D48; }
-  .m-rem { margin-top: 18px; padding-top: 14px; border-top: 2px dashed #CBD5E1; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 12px; }
+  .m-rem { margin-top: 16px; padding-top: 14px; border-top: 2px dashed #CBD5E1; text-align: left; font-size: 12px; }
+  .m-rem-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .rt-list { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .rt-chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 12px; border: 2.5px solid var(--ink); background: #FFF8DC; padding: 4px 6px 4px 10px; box-shadow: 0 3px 0 var(--ink); }
+  .rt-inp { border: 0; background: transparent; font: inherit; font-weight: 800; font-size: 12px; color: var(--ink); font-variant-numeric: tabular-nums; cursor: pointer; outline: none; }
+  .rt-del { width: 20px; height: 20px; border: 0; border-radius: 6px; background: transparent; color: #64748B; font-size: 15px; font-weight: 800; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .rt-del:hover { color: #E11D48; background: rgba(0,0,0,0.06); }
+  .rt-add { display: inline-flex; align-items: center; gap: 4px; border-radius: 12px; border: 2.5px dashed rgba(24,34,48,0.45); background: #fff; padding: 6px 10px; font-size: 12px; font-weight: 800; color: #475569; cursor: pointer; white-space: nowrap; }
+  .rt-add:hover { border-color: var(--ink); color: var(--ink); }
   .m-btn { border: 2.5px solid var(--ink); box-shadow: 0 4px 0 var(--ink); background: #1CB0F6; color: #fff; border-radius: 12px; padding: 6px 12px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .q-card { margin-top: 16px; border-radius: 18px; border: 3px solid var(--ink); background: #FFF8DC; box-shadow: 0 5px 0 var(--ink); padding: 12px 14px; text-align: center; }
+  .q-top { margin-bottom: 16px; margin-top: 0; text-align: left; display: flex; gap: 10px; align-items: flex-start; animation: popIn 280ms cubic-bezier(0.34,1.56,0.64,1); }
+  .q-txt { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.38; }
+  .q-auth { margin-top: 5px; font-size: 11.5px; font-weight: 800; color: #D97706; }
+  .rank-box { margin-top: 14px; border-radius: 18px; border: 2.5px solid var(--ink); padding: 12px 14px; text-align: left; }
+  .rank-bar { margin-top: 8px; height: 12px; border-radius: 99px; border: 2px solid var(--ink); background: #fff; overflow: hidden; }
+  .rank-fill { height: 100%; border-radius: 99px; transition: width 300ms ease; }
+  .fun-strip { margin-top: 14px; border-radius: 18px; border: 2.5px solid var(--ink); background: #fff; padding: 10px 8px; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; }
+  .fun-cell + .fun-cell { border-left: 2px dashed #CBD5E1; }
+  .badge-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+  .bdg { border-radius: 14px; border: 2px solid #CBD5E1; background: #F8FAFC; opacity: 0.55; padding: 8px 4px; text-align: center; }
+  .bdg.on { border-color: var(--ink); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
 
   .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); animation: popIn 260ms ease; white-space: nowrap; }
 
@@ -268,9 +294,29 @@
   const STORAGE_KEY = 'chong_day_2027_v2';
   const START_DATE = '2027-01-01';
   const APP_PIN = '8888';
-  const REM_HOURS = [19, 20, 21];
-  const EMBEDDED = {"version":2,"startDate":"2027-01-01","records":{"2027-01-01":{"completed":true,"completedAt":"2026-12-31T17:16:55.853Z"}},"soundEnabled":true,"notifiedSlots":{}};
+  const DEFAULT_RT = ['19:00', '20:00', '21:00'];
+  function normRT(raw){
+    if (!Array.isArray(raw)) return DEFAULT_RT.slice();
+    const valid = Array.from(new Set(raw.filter(v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())).map(v => v.trim()))).sort();
+    return valid.length ? valid.slice(0, 6) : DEFAULT_RT.slice();
+  }
+  const EMBEDDED = {"version":2,"startDate":"2027-01-01","records":{"2027-01-01":{"completed":true,"completedAt":"2026-12-31T17:16:55.853Z"}},"soundEnabled":true,"reminderTimes":["08:00","21:00","22:00"],"notifiedSlots":{}};
   const WEEKDAYS_SHORT = ['CN','T2','T3','T4','T5','T6','T7'];
+  const QUOTES = [{"text":"Kỷ luật là cầu nối giữa mục tiêu và thành tựu.","author":"Jim Rohn"},{"text":"Tôi không sợ người luyện 10.000 cú đá một lần, tôi sợ người luyện một cú đá 10.000 lần.","author":"Lý Tiểu Long"},{"text":"Hãy chịu đựng bây giờ và sống phần đời còn lại như một nhà vô địch.","author":"Muhammad Ali"},{"text":"Tất cả những gì chúng ta làm hôm nay sẽ tạo nên con người chúng ta ngày mai.","author":"Marcus Aurelius"},{"text":"Không có thang máy nào dẫn đến thành công. Bạn phải đi từng bậc thang.","author":"Zig Ziglar"},{"text":"Tôi ghét từng phút tập luyện, nhưng tôi tự nhủ: Đừng bỏ cuộc!","author":"Muhammad Ali"},{"text":"Sự xuất sắc không phải là hành động đơn lẻ, mà là thói quen.","author":"Will Durant"},{"text":"Tài năng mà không chăm chỉ thì chẳng là gì cả.","author":"Cristiano Ronaldo"},{"text":"Mọi thứ luôn có vẻ bất khả thi cho đến khi nó được hoàn thành.","author":"Nelson Mandela"},{"text":"Ngày tốt nhất để bắt đầu là hôm qua. Ngày tốt thứ hai là hôm nay.","author":"Tục ngữ Trung Hoa"},{"text":"Đừng dừng lại khi bạn mệt. Hãy dừng lại khi bạn hoàn thành.","author":"David Goggins"},{"text":"Hành trình ngàn dặm bắt đầu từ một bước chân.","author":"Lão Tử"},{"text":"Chiến thắng chính mình là chiến thắng hiển hách nhất.","author":"Plato"},{"text":"Chúng ta là những gì chúng ta làm lặp đi lặp lại mỗi ngày.","author":"Aristotle"},{"text":"Đau đớn chỉ là tạm thời, bỏ cuộc sẽ kéo dài mãi mãi.","author":"Lance Armstrong"},{"text":"Sức mạnh không đến từ thể chất, mà đến từ ý chí bất khuất.","author":"Mahatma Gandhi"},{"text":"Mỗi sáng bạn có hai lựa chọn: ngủ tiếp với giấc mơ hoặc thức dậy để thực hiện nó.","author":"Carmelo Anthony"},{"text":"Nếu bạn không tìm ra cách rèn luyện mỗi ngày, bạn sẽ sớm tìm ra lý do để bỏ cuộc.","author":"Dwayne Johnson"},{"text":"Bí quyết để tiến về phía trước là bắt đầu ngay.","author":"Mark Twain"},{"text":"Người không mắc sai lầm là người chưa bao giờ thử điều mới.","author":"Albert Einstein"},{"text":"Sự kiên trì đánh bại tài năng khi tài năng lười biếng.","author":"Tim Notke"},{"text":"Hãy làm việc trong thầm lặng và để thành công của bạn lên tiếng.","author":"Frank Ocean"},{"text":"Tôi có thể chấp nhận thất bại, nhưng tôi không thể chấp nhận việc không cố gắng.","author":"Michael Jordan"},{"text":"Trở ngại chính là con đường.","author":"Marcus Aurelius"},{"text":"Không bao giờ là quá muộn để trở thành người mà bạn đáng lẽ có thể trở thành.","author":"George Eliot"},{"text":"Tự do đích thực là khi bạn làm chủ được chính bản thân mình.","author":"Epictetus"},{"text":"Thất bại đơn giản là cơ hội để bắt đầu lại một cách thông minh hơn.","author":"Henry Ford"},{"text":"Kẻ mạnh nhất không phải kẻ không bao giờ gục ngã, mà là kẻ luôn biết đứng dậy.","author":"Khổng Tử"},{"text":"Càng đổ nhiều mồ hôi trên sân tập, càng ít chảy máu trên chiến trường.","author":"Norman Schwarzkopf"},{"text":"Đừng đếm ngày tháng, hãy khiến từng ngày trở nên đáng giá.","author":"Muhammad Ali"},{"text":"Thành công là tổng hòa của những nỗ lực nhỏ được lặp lại ngày qua ngày.","author":"Robert Collier"},{"text":"Tương lai thuộc về những ai tin vào vẻ đẹp của ước mơ mình.","author":"Eleanor Roosevelt"},{"text":"Đừng chờ đợi cơ hội hoàn hảo. Hãy nắm lấy khoảnh khắc và làm cho nó hoàn hảo.","author":"George Bernard Shaw"},{"text":"Một năm nữa bạn sẽ ước rằng giá như mình đã bắt đầu từ hôm nay.","author":"Karen Lamb"},{"text":"Hãy ám ảnh với việc trở nên tốt hơn phiên bản của chính mình ngày hôm qua.","author":"Kobe Bryant"},{"text":"Cách duy nhất để làm việc tuyệt vời là yêu những gì bạn làm.","author":"Steve Jobs"},{"text":"Kiên nhẫn, bền bỉ và mồ hôi là công thức bất bại của thành công.","author":"Napoleon Hill"},{"text":"Bạn không cần phải giỏi mới bắt đầu, nhưng bạn phải bắt đầu để trở nên giỏi.","author":"Zig Ziglar"},{"text":"Dù đi chậm đến đâu, miễn là bạn không dừng lại.","author":"Khổng Tử"},{"text":"Nếu nó không thử thách bạn, nó sẽ không thay đổi bạn.","author":"Fred DeVito"},{"text":"Tinh thần mạnh mẽ sẽ kéo cơ thể đi tiếp khi đôi chân muốn dừng lại.","author":"Arnold Schwarzenegger"},{"text":"Thời gian và sự kỷ luật sẽ biến điều bình thường thành phi thường.","author":"Seneca"}];
+  const RANKS = [
+    { min:0, title:'Tân binh 2027', color:'#64748B', bg:'#F1F5F9' },
+    { min:1, title:'Mầm non thép', color:'#3FA000', bg:'#ECFDF5' },
+    { min:3, title:'Người giữ lửa', color:'#D97706', bg:'#FFFBEB' },
+    { min:7, title:'Chiến binh tuần', color:'#EA580C', bg:'#FFF7ED' },
+    { min:14, title:'Kỷ luật sắt', color:'#E11D48', bg:'#FFF1F2' },
+    { min:30, title:'Huyền thoại tháng', color:'#0284C7', bg:'#F0F9FF' },
+    { min:60, title:'Bá chủ ý chí', color:'#7C3AED', bg:'#F5F3FF' },
+    { min:90, title:'Đỉnh cao kỷ luật', color:'#C026D3', bg:'#FDF4FF' },
+    { min:180, title:'Siêu nhân 2027', color:'#B45309', bg:'#FEF3C7' },
+    { min:365, title:'Bất bại 365', color:'#FF1F42', bg:'#FFE4E6' }
+  ];
+  function quoteForDay(dayNum){ return QUOTES[Math.abs(Math.max(1, dayNum)-1) % QUOTES.length]; }
+  function escHtml(str){ return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
   function pad2(n){ return String(n).padStart(2,'0'); }
   function fmtKey(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
@@ -292,12 +338,14 @@
         const p = JSON.parse(raw);
         if (p && p.version === 2 && p.startDate === START_DATE) {
           if (!p.notifiedSlots) p.notifiedSlots = {};
+          p.reminderTimes = normRT(p.reminderTimes);
           return p;
         }
       }
     } catch(e){}
     const f = JSON.parse(JSON.stringify(EMBEDDED));
     if (!f.notifiedSlots) f.notifiedSlots = {};
+    f.reminderTimes = normRT(f.reminderTimes);
     return f;
   }
   let state = loadState();
@@ -305,6 +353,7 @@
   let pinBuf = '';
   let pinState = 'idle';
   let statsOpen = false;
+  let showQuoteCard = false;
   let remBanner = '';
   let toastTimer = null;
   let suTimers = [];
@@ -436,17 +485,29 @@
   function checkReminders(){
     const s = getSummary();
     if (s.completed) { remBanner = ''; return; }
-    const now = new Date(), h = now.getHours();
-    if (!REM_HOURS.includes(h)) return;
-    const slot = fmtKey(now) + '-' + h;
-    if (state.notifiedSlots && state.notifiedSlots[slot]) return;
-    remBanner = 'Đã ' + h + ':00 rồi! Đừng quên 50 cái chống đẩy và không xem 18+ hôm nay nhé!';
+    const now = new Date();
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const dayKey = fmtKey(now);
+    const times = normRT(state.reminderTimes);
+    let hit = '';
+    for (let i=0; i<times.length; i++) {
+      const t = times[i];
+      const parts = t.split(':').map(Number);
+      const targetMins = parts[0] * 60 + parts[1];
+      if (nowMins >= targetMins && nowMins < targetMins + 60) {
+        const slot = dayKey + '-' + t;
+        if (!state.notifiedSlots || !state.notifiedSlots[slot]) { hit = t; break; }
+      }
+    }
+    if (!hit) return;
+    const slot = dayKey + '-' + hit;
+    remBanner = 'Đã ' + hit + ' rồi! Đừng quên 50 cái chống đẩy và không xem 18+ hôm nay nhé!';
     if (!state.notifiedSlots) state.notifiedSlots = {};
     state.notifiedSlots[slot] = true;
     saveState();
     if (unlocked) tone('sine', 587, 880, 0.25, 0.12);
     if ('Notification' in window && Notification.permission === 'granted') {
-      try { new Notification('Nhắc nhở ' + h + ':00 — Thử Thách 2027', { body: 'Hoàn thành 50 cái chống đẩy và không xem 18+ nhé!', tag: 'tt27-'+slot }); } catch(e){}
+      try { new Notification('Nhắc nhở ' + hit + ' — Thử Thách 2027', { body: 'Hoàn thành 50 cái chống đẩy và không xem 18+ nhé!', tag: 'tt27-'+slot }); } catch(e){}
     }
     render();
   }
@@ -463,6 +524,7 @@
       : st === 1
       ? '<svg viewBox="0 0 140 100" class="su-bean" style="width:154px;height:110px;" fill="none"><ellipse cx="70" cy="84" rx="46" ry="12" fill="#FF2E4D" fill-opacity="0.22"/><path d="M28 54C28 28 60 16 86 24C112 32 118 56 106 72C94 86 58 88 38 76C28 70 28 62 28 54Z" fill="#FF1F42"/><path d="M48 56C48 44 66 38 80 42C94 46 95 60 88 67C81 74 62 75 53 68C48 64 48 60 48 56Z" fill="#FFFDF7"/></svg>'
       : '<div class="su-ignite"><svg viewBox="0 0 120 120" style="width:144px;height:144px;overflow:visible;" fill="none"><defs><linearGradient id="sfo" x1="60" y1="108" x2="60" y2="12" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF1538"/><stop offset="55%" stop-color="#FF2E4D"/><stop offset="100%" stop-color="#FF4F2B"/></linearGradient><linearGradient id="sfm" x1="60" y1="102" x2="60" y2="28" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#FF521B"/><stop offset="100%" stop-color="#FFB833"/></linearGradient></defs><ellipse cx="60" cy="102" rx="34" ry="11" fill="#FF2E4D" fill-opacity="0.28"/><path d="M66 13C76 28 96 42 96 68C96 90 80 105 60 105C39 105 24 90 24 68C24 56 29 45 36 37C37 44 41 48 45 50C42 35 52 21 66 13Z" fill="url(#sfo)" class="flame-outer"/><path d="M64 31C72 42 86 52 86 71C86 87 74 99 60 99C45 99 34 87 34 71C34 61 38 53 43 47C44 52 47 55 50 56C48 45 54 37 64 31Z" fill="url(#sfm)" class="flame-inner"/><path d="M60 55C66 64 73 71 73 80C73 88 67 94 60 94C53 94 47 88 47 80C47 71 54 64 60 55Z" fill="#fff" class="flame-inner"/></svg></div>';
+    const q = quoteForDay(getSummary().dayNum);
     root.innerHTML = '<div></div><div class="su-center"><div class="su-stack ' + (st>=4?'lifted':'') + '"><div class="su-stage">' + flameHtml + '</div><div class="su-num-wrap">'
       + (st===1 ? '<span class="su-num gray">' + prev + '</span>' : st>=2 ? '<span class="su-num su-num-out">' + prev + '</span><span class="su-num su-num-in">' + streak + '</span>' : '')
       + '</div><div style="height:36px;">' + (st>=3 ? '<div class="su-label">ngày liên tiếp!</div>' : '') + '</div></div>'
@@ -471,10 +533,11 @@
       + '<div class="su-capsule"><div class="su-fill" style="width:' + (st>=5?'100%':'calc(75% + 8px)') + ';"></div></div>'
       + '<div class="su-drop-layer"><div class="su-drop-slot">' + (st===4 ? '<div class="su-droplet hover"></div>' : st===5 ? '<div class="su-droplet fall"></div><svg viewBox="0 0 80 32" class="su-wave" fill="none"><path d="M6 28 Q20 26 26 10 Q32 22 40 24 Q48 22 54 10 Q60 26 74 28 Z" fill="#FF2E4D"/><circle cx="16" cy="8" r="3" fill="#FF551A"/><circle cx="64" cy="8" r="3" fill="#FF2E4D"/></svg>' : '') + '</div></div>'
       + '<div class="su-checks">' + days.map(d=>'<span>' + (d.idx<4 || (d.idx===4 && st>=5) ? '<span class="' + (d.idx===4?'su-check-pop':'') + '">✓</span>' : '') + '</span>').join('') + '</div></div>'
-      + '<p style="text-align:center;font-size:14px;font-weight:600;color:#5C646B;margin-top:18px;">Ngày mai tiếp tục 50 cái chống đẩy &amp; không xem 18+ để lên <strong style="color:#182230;">' + (streak+1) + '</strong> ngày nhé!</p></div></div>'
-      + '<div class="su-actions ' + (st>=4?'':'hide') + '"><button class="su-cont" id="suCloseBtn">TIẾP TỤC</button></div>';
+      + '<div class="q-card"><p class="q-txt">“' + escHtml(q.text) + '”</p><p class="q-auth">— ' + escHtml(q.author) + '</p></div>'
+      + '<p style="text-align:center;font-size:12.5px;font-weight:600;color:#64748B;margin-top:12px;">Ngày mai tiếp tục để nâng lên <strong style="color:#182230;">' + (streak+1) + '</strong> ngày nhé!</p></div></div>'
+      + '<div class="su-actions ' + (st>=4?'':'hide') + '" style="margin-top:14px;"><button class="su-cont" id="suCloseBtn">TIẾP TỤC</button></div>';
     const cb = document.getElementById('suCloseBtn');
-    if (cb) cb.onclick = ()=>{ clearSu(); renderSu(streak, activeKey, 6); suTimers.push(setTimeout(()=>{ root.classList.add('hidden'); root.innerHTML=''; }, 450)); };
+    if (cb) cb.onclick = ()=>{ clearSu(); renderSu(streak, activeKey, 6); suTimers.push(setTimeout(()=>{ root.classList.add('hidden'); root.innerHTML=''; showQuoteCard=true; render(); }, 450)); };
   }
   function triggerSu(streak, activeKey){
     const root = document.getElementById('suRoot');
@@ -539,35 +602,102 @@
     const root = document.getElementById('statsRoot');
     if (!statsOpen) { root.classList.add('hidden'); return; }
     const s = getSummary();
+    const q = quoteForDay(s.dayNum);
+    let rIdx = 0; for (let i=0; i<RANKS.length; i++) if (s.totalDays >= RANKS[i].min) rIdx = i;
+    const rank = RANKS[rIdx], nextR = RANKS[rIdx+1] || null;
+    const rPct = nextR ? Math.min(100, Math.round((s.totalDays - rank.min)/(nextR.min - rank.min)*100)) : 100;
+    const kcal = Math.round(s.totalPushups * 0.45);
+    const mins = Math.max(s.totalPushups > 0 ? 1 : 0, Math.round((s.totalPushups * 2.2)/60));
+    const tons = ((s.totalPushups * 45)/1000).toFixed(2);
+    const badges = [
+      ['Khởi đầu','1 ngày', s.totalDays>=1, '#ECFDF5'],
+      ['Nhịp 3','3 liên tiếp', s.longest>=3, '#FFFBEB'],
+      ['Tuần lửa','7 liên tiếp', s.longest>=7, '#FFF7ED'],
+      ['Thép 14','14 ngày', s.totalDays>=14, '#FFF1F2'],
+      ['1.000 cái','Chống đẩy', s.totalPushups>=1000, '#F0F9FF'],
+      ['Tháng đỉnh','30 ngày', s.totalDays>=30, '#F5F3FF']
+    ];
     const wStart = s.dayNum <= 14 ? START_DATE : addDays(s.activeKey, -13);
     const cells = [];
     for (let i=0; i<14; i++) {
       const k = addDays(wStart, i);
-      const done = Boolean(state.records && state.records[k] && state.records[k].completed);
-      const cls = done ? 'done' : k===s.activeKey ? 'today' : k>s.activeKey ? 'fut' : 'miss';
+      const rec = state.records && state.records[k];
+      const done = Boolean(rec && rec.completed);
+      let cls = done ? 'done-am' : k===s.activeKey ? 'today' : k>s.activeKey ? 'fut' : 'miss';
+      let tip = '';
+      if (done && rec && rec.completedAt) {
+        const dt = new Date(rec.completedAt);
+        if (!isNaN(dt.getTime())) {
+          const hr = dt.getHours();
+          cls = hr < 12 ? 'done-am' : hr < 18 ? 'done-pm' : 'done-nt';
+          tip = ' title="Hoàn thành lúc ' + fmtTime(rec.completedAt) + '"';
+        }
+      }
       const lbl = fmtShort(k);
-      cells.push('<div class="d14-cell"><div class="d14-box '+cls+'">'+(done?'✓':lbl.split('/')[0])+'</div><span style="font-size:9.5px;font-weight:700;color:#64748B;">'+lbl+'</span></div>');
+      cells.push('<div class="d14-cell"><div class="d14-box '+cls+'"'+tip+'>'+(done?'✓':lbl.split('/')[0])+'</div><span style="font-size:9.5px;font-weight:700;color:#64748B;">'+lbl+'</span></div>');
     }
     const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
     root.classList.remove('hidden');
     root.innerHTML = '<div class="modal-card">'
       + '<div class="m-head"><div><h2 style="font-family:var(--font-display);font-size:24px;font-weight:800;">Thống kê 2027</h2><p style="font-size:12px;font-weight:600;color:#64748B;">Từ ' + fmtFull(START_DATE) + ' · Ngày thứ ' + s.dayNum + '</p></div><button class="m-close" id="stClose">✕</button></div>'
+      + '<div class="rank-box" style="background:'+rank.bg+';"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-size:10.5px;font-weight:700;color:#64748B;">Danh hiệu · Cấp '+(rIdx+1)+'</div><div style="font-family:var(--font-display);font-size:20px;font-weight:800;color:'+rank.color+';">'+rank.title+'</div></div>'+(nextR?'<span style="font-size:11px;font-weight:800;color:#475569;">Còn '+(nextR.min-s.totalDays)+' ngày</span>':'')+'</div><div class="rank-bar"><div class="rank-fill" style="width:'+rPct+'%;background:'+rank.color+';"></div></div>'+(nextR?'<div style="margin-top:4px;font-size:10.5px;font-weight:700;color:#64748B;">Tiếp theo: <strong style="color:#182230;">'+nextR.title+'</strong> ('+nextR.min+' ngày)</div>':'')+'</div>'
       + '<div class="kpi-grid">'
       + '<div class="kpi" style="background:#FFF3EE;"><div class="kpi-l">Chuỗi hiện tại</div><div class="kpi-v" style="color:#FF3B30;">' + s.streak + '<span class="kpi-u">ngày</span></div></div>'
       + '<div class="kpi" style="background:#FFFBEB;"><div class="kpi-l">Kỷ lục dài nhất</div><div class="kpi-v" style="color:#D97706;">' + s.longest + '<span class="kpi-u">ngày</span></div></div>'
       + '<div class="kpi" style="background:#F0FDF4;"><div class="kpi-l">Tổng ngày đạt</div><div class="kpi-v" style="color:#3FA000;">' + s.totalDays + '<span class="kpi-u">ngày</span></div></div>'
       + '<div class="kpi" style="background:#F0F9FF;"><div class="kpi-l">Tổng chống đẩy</div><div class="kpi-v" style="color:#0284C7;">' + s.totalPushups.toLocaleString('vi-VN') + '<span class="kpi-u">cái</span></div></div>'
       + '</div>'
-      + '<div style="margin-top:16px;"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span style="color:#475569;">Tỷ lệ hoàn thành</span><span>' + s.rate + '%</span></div><div class="prog-track"><div class="prog-fill" style="width:' + s.rate + '%;"></div></div></div>'
-      + '<div style="margin-top:16px;"><div style="font-size:12px;font-weight:700;color:#475569;">Tiến độ 14 ngày</div><div class="d14">' + cells.join('') + '</div></div>'
-      + '<div class="m-rem"><div><div style="font-weight:800;">Nhắc nhở: 19h · 20h · 21h</div><div style="font-size:11px;color:#64748B;">' + (perm==='granted'?'Đã bật thông báo trình duyệt.':perm==='denied'?'Đang bị chặn — vẫn hiện banner trong app.':perm==='unsupported'?'Chỉ hỗ trợ banner trong app.':'Bật để nhận nhắc lúc 19h, 20h, 21h.') + '</div></div>'
-      + (perm==='default' ? '<button class="m-btn" id="stNotif">Bật</button>' : '') + '</div></div>';
+      + '<div class="fun-strip"><div class="fun-cell"><div style="font-size:10px;font-weight:700;color:#64748B;">Calo ước tính</div><div style="font-family:var(--font-display);font-size:18px;font-weight:800;">'+kcal+' <span style="font-size:10px;color:#64748B;">kcal</span></div></div><div class="fun-cell"><div style="font-size:10px;font-weight:700;color:#64748B;">Thời gian tập</div><div style="font-family:var(--font-display);font-size:18px;font-weight:800;">'+mins+' <span style="font-size:10px;color:#64748B;">phút</span></div></div><div class="fun-cell"><div style="font-size:10px;font-weight:700;color:#64748B;">Tổng lực nâng</div><div style="font-family:var(--font-display);font-size:18px;font-weight:800;">'+tons+' <span style="font-size:10px;color:#64748B;">tấn</span></div></div></div>'
+      + '<div style="margin-top:14px;"><div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700;"><span style="color:#475569;">Tỷ lệ hoàn thành</span><span>' + s.rate + '%</span></div><div class="prog-track"><div class="prog-fill" style="width:' + s.rate + '%;"></div></div></div>'
+      + '<div style="margin-top:14px;"><div style="font-size:12px;font-weight:700;color:#475569;">Huy hiệu thành tích ('+badges.filter(b=>b[2]).length+'/'+badges.length+')</div><div class="badge-grid">' + badges.map(b=>'<div class="bdg '+(b[2]?'on':'')+'" style="'+(b[2]?'background:'+b[3]+';':'')+'"><div style="font-size:16px;line-height:1.1;margin-bottom:3px;">'+(b[2]?'🏅':'🔒')+'</div><div style="font-size:11px;font-weight:800;">'+b[0]+'</div><div style="font-size:9.5px;font-weight:700;color:#64748B;">'+b[1]+'</div></div>').join('') + '</div></div>'
+      + '<div style="margin-top:14px;"><div class="d14-head"><div style="font-size:12px;font-weight:700;color:#475569;">Tiến độ 14 ngày</div><div class="d14-leg"><span class="d14-lg"><span class="d14-sw" style="background:#1CB0F6;"></span>&lt;12h</span><span class="d14-lg"><span class="d14-sw" style="background:#FF5FA2;"></span>12–18h</span><span class="d14-lg"><span class="d14-sw" style="background:#FF3B30;"></span>18–24h</span></div></div><div class="d14">' + cells.join('') + '</div></div>'
+      + '<div class="q-card" style="text-align:left;box-shadow:none;border-width:2.5px;"><p class="q-txt" style="font-size:12px;">“' + escHtml(q.text) + '”</p><p class="q-auth" style="font-size:11px;">— ' + escHtml(q.author) + '</p></div>'
+      + '<div class="m-rem"><div class="m-rem-top"><div><div style="font-weight:800;">Giờ nhắc nhở hàng ngày</div><div style="font-size:11px;color:#64748B;">' + (perm==='granted'?'Đã bật thông báo trình duyệt khi chưa tích.':perm==='denied'?'Đang bị chặn — vẫn hiện banner nhắc trong app.':perm==='unsupported'?'Chỉ hỗ trợ banner nhắc trong app.':'Bấm Bật để nhận thông báo đúng giờ.') + '</div></div>'
+      + (perm==='default' ? '<button class="m-btn" id="stNotif">Bật</button>' : '') + '</div>'
+      + '<div class="rt-list">'
+      + normRT(state.reminderTimes).map((t, idx, arr) => '<div class="rt-chip"><input type="time" class="rt-inp" data-rt-idx="'+idx+'" value="'+t+'" aria-label="Sửa giờ nhắc nhở '+(idx+1)+'" />' + (arr.length>1 ? '<button type="button" class="rt-del" data-rt-del="'+idx+'" aria-label="Xóa giờ '+t+'">×</button>' : '') + '</div>').join('')
+      + (normRT(state.reminderTimes).length < 6 ? '<button type="button" class="rt-add" id="rtAdd">+ Thêm giờ</button>' : '')
+      + '</div></div></div>';
     document.getElementById('stClose').onclick = ()=>{ statsOpen=false; renderStats(); };
     root.onclick = e => { if (e.target === root) { statsOpen=false; renderStats(); } };
     const bn = document.getElementById('stNotif');
     if (bn) bn.onclick = async ()=>{
-      try { const r = await Notification.requestPermission(); showToast(r==='granted'?'Đã bật nhắc nhở lúc 19h, 20h và 21h!':'Bạn đã chặn thông báo.'); } catch(e){}
+      try {
+        const r = await Notification.requestPermission();
+        const tList = normRT(state.reminderTimes).join(', ');
+        showToast(r==='granted'?'Đã bật nhắc nhở lúc ' + tList + '!':'Bạn đã chặn thông báo.');
+      } catch(e){}
       renderStats();
+    };
+    const saveRT = (next) => {
+      state.reminderTimes = normRT(next);
+      saveState();
+      showToast('Đã lưu giờ nhắc nhở: ' + state.reminderTimes.join(', '));
+      renderStats();
+      checkReminders();
+    };
+    root.querySelectorAll('[data-rt-idx]').forEach(inp => {
+      inp.onchange = () => {
+        const val = inp.value;
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(val)) return;
+        const arr = normRT(state.reminderTimes).slice();
+        arr[Number(inp.getAttribute('data-rt-idx'))] = val;
+        saveRT(arr);
+      };
+    });
+    root.querySelectorAll('[data-rt-del]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = Number(btn.getAttribute('data-rt-del'));
+        const arr = normRT(state.reminderTimes).filter((_, i) => i !== idx);
+        saveRT(arr);
+      };
+    });
+    const rtAdd = document.getElementById('rtAdd');
+    if (rtAdd) rtAdd.onclick = () => {
+      const cur = normRT(state.reminderTimes);
+      const cands = ['22:00','18:00','20:30','08:00','12:00','07:00','21:30','19:30'];
+      const pick = cands.find(c => !cur.includes(c)) || '22:30';
+      if (!cur.includes(pick)) saveRT(cur.concat([pick]));
     };
   }
 
@@ -589,9 +719,11 @@
       : 'Xong cả 2 việc rồi hãy tích dấu nhé!';
     const rule1Ic = s.completed ? '<div class="rule-ic ok">✓</div>' : '<div class="rule-ic p">50</div>';
     const rule2Ic = s.completed ? '<div class="rule-ic ok">✓</div>' : '<div class="rule-ic s">✕</div>';
+    const q = quoteForDay(s.dayNum);
+    const quoteHtml = (showQuoteCard && s.completed) ? '<div class="q-card q-top"><div style="flex:1;min-width:0;"><p class="q-txt">“' + escHtml(q.text) + '”</p><p class="q-auth">— ' + escHtml(q.author) + '</p></div><button class="rem-x" id="btnQuoteX">×</button></div>' : '';
     const bannerHtml = (remBanner && !s.completed) ? '<div class="rem-banner"><span style="flex:1;">' + remBanner + '</span><button class="rem-x" id="btnRemX">×</button></div>' : '';
 
-    document.getElementById('app').innerHTML = bannerHtml
+    document.getElementById('app').innerHTML = quoteHtml + bannerHtml
       + '<section class="card">'
       + mascotSvg(s.completed, s.streak)
       + '<p class="meta">' + meta + '</p>'
@@ -609,7 +741,7 @@
 
     document.getElementById('btnCheck').onclick = () => {
       const cur = getSummary();
-      if (cur.completed) { spawnFlex(); return; }
+      if (cur.completed) { spawnFlex(); if (!showQuoteCard) { showQuoteCard = true; render(); } return; }
       state.records[cur.activeKey] = { completed: true, completedAt: new Date().toISOString() };
       remBanner = '';
       saveState();
@@ -617,6 +749,7 @@
       render();
       triggerSu(Math.max(1, next.streak), next.activeKey);
     };
+    const qx = document.getElementById('btnQuoteX'); if (qx) qx.onclick = () => { showQuoteCard=false; render(); };
     const rx = document.getElementById('btnRemX'); if (rx) rx.onclick = () => { remBanner=''; render(); };
     document.getElementById('btnStats').onclick = () => { statsOpen=true; renderStats(); };
     document.getElementById('btnExport').onclick = exportSelfHtml;
