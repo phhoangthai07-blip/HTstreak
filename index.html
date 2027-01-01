@@ -184,6 +184,15 @@
   .rt-add { display: inline-flex; align-items: center; gap: 4px; border-radius: 12px; border: 2.5px dashed rgba(24,34,48,0.45); background: #fff; padding: 6px 10px; font-size: 12px; font-weight: 800; color: #475569; cursor: pointer; white-space: nowrap; }
   .rt-add:hover { border-color: var(--ink); color: var(--ink); }
   .m-btn { border: 2.5px solid var(--ink); box-shadow: 0 4px 0 var(--ink); background: #1CB0F6; color: #fff; border-radius: 12px; padding: 6px 12px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .gs-card { margin-top: 14px; border-radius: 18px; border: 2.5px solid var(--ink); background: #F8FAFC; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+  .gs-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .gs-av { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); object-fit: cover; flex-shrink: 0; background: #fff; }
+  .gs-av-fb { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); background: #1CB0F6; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .gs-av-g { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .gs-name { font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gs-sub { font-size: 10.5px; font-weight: 600; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gs-btn-w { border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #fff; color: var(--ink); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .gs-btn-w:disabled, .m-btn:disabled { opacity: 0.6; cursor: default; }
   .q-card { margin-top: 16px; border-radius: 18px; border: 3px solid var(--ink); background: #FFF8DC; box-shadow: 0 5px 0 var(--ink); padding: 12px 14px; text-align: center; }
   .q-top { margin-bottom: 16px; margin-top: 0; text-align: left; display: flex; gap: 10px; align-items: flex-start; animation: popIn 280ms cubic-bezier(0.34,1.56,0.64,1); }
   .q-txt { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.38; }
@@ -357,6 +366,11 @@
   let remBanner = '';
   let toastTimer = null;
   let suTimers = [];
+  let cloudUser = null;
+  let cloudBusy = false;
+  let cloudSyncing = false;
+  let cloudBridge = null;
+  const gIconSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>';
 
   function saveState(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){} }
 
@@ -638,8 +652,16 @@
     }
     const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
     root.classList.remove('hidden');
+    const gsHtml = cloudUser
+      ? '<div class="gs-card"><div class="gs-left">'
+        + (cloudUser.photoURL ? '<img class="gs-av" src="'+escHtml(cloudUser.photoURL)+'" referrerpolicy="no-referrer" alt="Google" />' : '<div class="gs-av-fb">'+escHtml((cloudUser.displayName||cloudUser.email||'G')[0].toUpperCase())+'</div>')
+        + '<div style="min-width:0;"><div class="gs-name">'+escHtml(cloudUser.displayName||'Tài khoản Google')+'</div><div class="gs-sub">'+(cloudSyncing?'Đang đồng bộ...':escHtml(cloudUser.email||'Đã đồng bộ đa thiết bị'))+'</div></div></div>'
+        + '<button type="button" class="gs-btn-w" id="gsOut"'+(cloudBusy?' disabled':'')+'>Đăng xuất</button></div>'
+      : '<div class="gs-card"><div class="gs-left"><div class="gs-av-g">'+gIconSvg+'</div><div style="min-width:0;"><div class="gs-name">Đồng bộ với Google</div><div class="gs-sub">Giữ tiến độ trên điện thoại &amp; máy tính</div></div></div>'
+        + '<button type="button" class="m-btn" id="gsIn"'+(cloudBusy?' disabled':'')+'>'+(cloudBusy?'Đang mở...':'Liên kết')+'</button></div>';
     root.innerHTML = '<div class="modal-card">'
       + '<div class="m-head"><div><h2 style="font-family:var(--font-display);font-size:24px;font-weight:800;">Thống kê 2027</h2><p style="font-size:12px;font-weight:600;color:#64748B;">Từ ' + fmtFull(START_DATE) + ' · Ngày thứ ' + s.dayNum + '</p></div><button class="m-close" id="stClose">✕</button></div>'
+      + gsHtml
       + '<div class="rank-box" style="background:'+rank.bg+';"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-size:10.5px;font-weight:700;color:#64748B;">Danh hiệu · Cấp '+(rIdx+1)+'</div><div style="font-family:var(--font-display);font-size:20px;font-weight:800;color:'+rank.color+';">'+rank.title+'</div></div>'+(nextR?'<span style="font-size:11px;font-weight:800;color:#475569;">Còn '+(nextR.min-s.totalDays)+' ngày</span>':'')+'</div><div class="rank-bar"><div class="rank-fill" style="width:'+rPct+'%;background:'+rank.color+';"></div></div>'+(nextR?'<div style="margin-top:4px;font-size:10.5px;font-weight:700;color:#64748B;">Tiếp theo: <strong style="color:#182230;">'+nextR.title+'</strong> ('+nextR.min+' ngày)</div>':'')+'</div>'
       + '<div class="kpi-grid">'
       + '<div class="kpi" style="background:#FFF3EE;"><div class="kpi-l">Chuỗi hiện tại</div><div class="kpi-v" style="color:#FF3B30;">' + s.streak + '<span class="kpi-u">ngày</span></div></div>'
@@ -660,6 +682,10 @@
       + '</div></div></div>';
     document.getElementById('stClose').onclick = ()=>{ statsOpen=false; renderStats(); };
     root.onclick = e => { if (e.target === root) { statsOpen=false; renderStats(); } };
+    const gsIn = document.getElementById('gsIn');
+    if (gsIn) gsIn.onclick = ()=>{ if (cloudBridge) cloudBridge.signIn(); else showToast('Cần mở qua link web (https) để liên kết Google.'); };
+    const gsOut = document.getElementById('gsOut');
+    if (gsOut) gsOut.onclick = ()=>{ if (cloudBridge) cloudBridge.signOut(); };
     const bn = document.getElementById('stNotif');
     if (bn) bn.onclick = async ()=>{
       try {
@@ -675,6 +701,7 @@
       showToast('Đã lưu giờ nhắc nhở: ' + state.reminderTimes.join(', '));
       renderStats();
       checkReminders();
+      if (cloudBridge && cloudUser) cloudBridge.pushSettings(state.reminderTimes, state.soundEnabled);
     };
     root.querySelectorAll('[data-rt-idx]').forEach(inp => {
       inp.onchange = () => {
@@ -737,27 +764,211 @@
       + '<button class="btn-main ' + (s.completed?'done':'') + '" id="btnCheck"><span class="btn-chk">✓</span><span class="btn-lbl">Đã hoàn thành hôm nay</span></button></div>'
       + '<p class="hint ' + (s.completed?'ok':'') + '">' + hint + '</p>'
       + '</section>'
-      + '<div class="footer"><button class="link-btn" id="btnStats">Thống kê</button><span style="opacity:0.4;">·</span><button class="link-btn" id="btnExport">Tải file HTML</button></div>';
+      + '<div class="footer"><button class="link-btn" id="btnStats">Thống kê</button><span style="opacity:0.4;">·</span><button class="link-btn" id="btnGoogle">' + (cloudUser ? 'Đã đồng bộ' : 'Google') + '</button><span style="opacity:0.4;">·</span><button class="link-btn" id="btnExport">Tải file HTML</button></div>';
 
     document.getElementById('btnCheck').onclick = () => {
       const cur = getSummary();
       if (cur.completed) { spawnFlex(); if (!showQuoteCard) { showQuoteCard = true; render(); } return; }
-      state.records[cur.activeKey] = { completed: true, completedAt: new Date().toISOString() };
+      const completedAt = new Date().toISOString();
+      state.records[cur.activeKey] = { completed: true, completedAt };
       remBanner = '';
       saveState();
       const next = getSummary();
       render();
       triggerSu(Math.max(1, next.streak), next.activeKey);
+      if (cloudBridge && cloudUser) cloudBridge.pushRecord(cur.activeKey, completedAt);
     };
     const qx = document.getElementById('btnQuoteX'); if (qx) qx.onclick = () => { showQuoteCard=false; render(); };
     const rx = document.getElementById('btnRemX'); if (rx) rx.onclick = () => { remBanner=''; render(); };
     document.getElementById('btnStats').onclick = () => { statsOpen=true; renderStats(); };
+    document.getElementById('btnGoogle').onclick = () => {
+      if (cloudUser) { statsOpen=true; renderStats(); }
+      else if (cloudBridge) cloudBridge.signIn();
+      else showToast('Cần mở qua link web (https) để liên kết Google.');
+    };
     document.getElementById('btnExport').onclick = exportSelfHtml;
   }
+
+  window.__TT27__ = {
+    START_DATE,
+    getState: () => state,
+    applyCloudState: (next) => {
+      state = next;
+      state.reminderTimes = normRT(state.reminderTimes);
+      saveState();
+      render();
+      if (statsOpen) renderStats();
+    },
+    setCloudMeta: (u, busy, syncing) => {
+      cloudUser = u; cloudBusy = Boolean(busy); cloudSyncing = Boolean(syncing);
+      render();
+      if (statsOpen) renderStats();
+    },
+    setBridge: (b) => { cloudBridge = b; },
+    toast: showToast,
+    normRT
+  };
 
   renderPin();
   render();
   setInterval(checkReminders, 20000);
+})();
+</script>
+<script type="module">
+(async function(){
+  if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+  const api = window.__TT27__;
+  if (!api) return;
+  const cfg = {"projectId":"gen-lang-client-0268943065","appId":"1:32909646170:web:e3bdf723a8f8784d197b63","apiKey":"AIzaSyAY5ARKl7nIRx6Y01m5-iISc3Ty23HHSiM","authDomain":"gen-lang-client-0268943065.firebaseapp.com","firestoreDatabaseId":"ai-studio-chuichngy-7f761aaf-e91a-4370-9ddd-6899a8c826e6","storageBucket":"gen-lang-client-0268943065.firebasestorage.app","messagingSenderId":"32909646170","measurementId":"","oAuthClientId":"32909646170-pab7d81v02ukbc2gg0mcjnq3mk9t99du.apps.googleusercontent.com","recaptchaSiteKey":""};
+  const DATE_RE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
+  const cleanAt = (r) => (typeof r === 'string' && r.trim().length >= 10 && r.trim().length <= 40) ? r.trim() : new Date().toISOString().slice(0, 40);
+  try {
+    const [{ initializeApp }, fa, fs] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js')
+    ]);
+    const app = initializeApp(cfg);
+    const auth = fa.getAuth(app);
+    const db = fs.getFirestore(app, cfg.firestoreDatabaseId);
+    const provider = new fa.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, syncedUid = null;
+    const emit = () => api.setCloudMeta(curUser, busy, syncing);
+    const errInfo = (error, op, path) => {
+      const info = { error: error && error.message ? error.message : String(error), operationType: op, path, authInfo: { userId: auth.currentUser && auth.currentUser.uid, email: auth.currentUser && auth.currentUser.email, emailVerified: auth.currentUser && auth.currentUser.emailVerified } };
+      console.error('Firestore Error:', JSON.stringify(info));
+      const msg = (info.error || '').toLowerCase();
+      api.toast(msg.includes('quota exceeded') ? 'Hết hạn mức đồng bộ hôm nay.' : 'Chưa đồng bộ được đám mây, vẫn lưu trên máy.');
+    };
+    const cleanup = () => { if (unsubRec) { unsubRec(); unsubRec = null; } if (unsubProf) { unsubProf(); unsubProf = null; } };
+    const syncUser = async (user) => {
+      const uid = user.uid;
+      if (syncedUid === uid) return;
+      syncedUid = uid; syncing = true; emit();
+      try {
+        const local = api.getState();
+        const pRef = fs.doc(db, 'users', uid);
+        const pSnap = await fs.getDoc(pRef);
+        const rSnap = await fs.getDocs(fs.query(fs.collection(db, 'users', uid, 'records'), fs.where('ownerId', '==', uid), fs.limit(400)));
+        const cloudRecs = {};
+        rSnap.forEach((d) => {
+          const data = d.data();
+          if (DATE_RE.test(d.id) && d.id >= api.START_DATE && data && data.completed === true) {
+            cloudRecs[d.id] = { completed: true, completedAt: typeof data.completedAt === 'string' ? data.completedAt : undefined };
+          }
+        });
+        const batch = fs.writeBatch(db);
+        let dirty = false, upCount = 0;
+        let soundEnabled = local.soundEnabled !== false;
+        let reminderTimes = api.normRT(local.reminderTimes);
+        if (!pSnap.exists()) {
+          batch.set(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled, reminderTimes, createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+          dirty = true;
+        } else {
+          const pd = pSnap.data();
+          if (typeof pd.soundEnabled === 'boolean') soundEnabled = pd.soundEnabled;
+          if (Array.isArray(pd.reminderTimes)) reminderTimes = api.normRT(pd.reminderTimes);
+        }
+        const merged = Object.assign({}, cloudRecs);
+        Object.keys(local.records || {}).forEach((k) => {
+          const v = local.records[k];
+          if (!v || !v.completed || !DATE_RE.test(k) || k < api.START_DATE || cloudRecs[k] || upCount >= 400) return;
+          const ca = cleanAt(v.completedAt);
+          merged[k] = { completed: true, completedAt: ca };
+          batch.set(fs.doc(db, 'users', uid, 'records', k), { ownerId: uid, dateKey: k, completed: true, completedAt: ca, createdAt: fs.serverTimestamp() });
+          dirty = true; upCount++;
+        });
+        if (dirty) await batch.commit();
+        api.applyCloudState(Object.assign({}, local, { records: merged, soundEnabled, reminderTimes }));
+        if (upCount > 0) api.toast('Đã đồng bộ ' + upCount + ' ngày lên Google!');
+        cleanup();
+        unsubRec = fs.onSnapshot(
+          fs.query(fs.collection(db, 'users', uid, 'records'), fs.where('ownerId', '==', uid), fs.limit(400)),
+          (snap) => {
+            const st = api.getState(), nextR = Object.assign({}, st.records);
+            let ch = false;
+            snap.forEach((d) => {
+              const data = d.data();
+              if (DATE_RE.test(d.id) && d.id >= api.START_DATE && data && data.completed === true) {
+                const c = nextR[d.id];
+                if (!c || !c.completed || c.completedAt !== data.completedAt) {
+                  nextR[d.id] = { completed: true, completedAt: typeof data.completedAt === 'string' ? data.completedAt : undefined };
+                  ch = true;
+                }
+              }
+            });
+            if (ch) api.applyCloudState(Object.assign({}, st, { records: nextR }));
+          },
+          (e) => errInfo(e, 'list', 'users/' + uid + '/records')
+        );
+        unsubProf = fs.onSnapshot(pRef, (snap) => {
+          if (!snap.exists()) return;
+          const data = snap.data(), st = api.getState();
+          const rt = api.normRT(data.reminderTimes);
+          const se = typeof data.soundEnabled === 'boolean' ? data.soundEnabled : true;
+          const same = st.reminderTimes.length === rt.length && st.reminderTimes.every((t, i) => t === rt[i]);
+          if (!same || st.soundEnabled !== se) api.applyCloudState(Object.assign({}, st, { reminderTimes: rt, soundEnabled: se }));
+        }, (e) => errInfo(e, 'get', 'users/' + uid));
+      } catch (e) {
+        syncedUid = null;
+        errInfo(e, 'write', 'users/' + uid);
+      } finally {
+        syncing = false; emit();
+      }
+    };
+    api.setBridge({
+      signIn: async () => {
+        busy = true; emit();
+        try {
+          const res = await fa.signInWithPopup(auth, provider);
+          api.toast('Đã liên kết ' + (res.user.email || 'tài khoản Google') + '!');
+        } catch (e) {
+          const code = (e && e.code) ? String(e.code) : '';
+          if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+          if (code === 'auth/unauthorized-domain') api.toast('Hãy thêm tên miền này vào Firebase Authorized domains.');
+          else if (code === 'auth/popup-blocked') api.toast('Trình duyệt đang chặn cửa sổ đăng nhập Google.');
+          else api.toast('Không thể đăng nhập Google lúc này.');
+        } finally { busy = false; emit(); }
+      },
+      signOut: async () => {
+        busy = true; emit();
+        try { await fa.signOut(auth); cleanup(); syncedUid = null; api.toast('Đã ngắt liên kết tài khoản Google.'); }
+        catch (e) { api.toast('Không thể đăng xuất lúc này.'); }
+        finally { busy = false; emit(); }
+      },
+      pushRecord: async (dateKey, completedAt) => {
+        if (!curUser || !DATE_RE.test(dateKey) || dateKey < api.START_DATE) return;
+        const uid = curUser.uid, st = api.getState();
+        try {
+          const pRef = fs.doc(db, 'users', uid), rRef = fs.doc(db, 'users', uid, 'records', dateKey);
+          const [ps, rs] = await Promise.all([fs.getDoc(pRef), fs.getDoc(rRef)]);
+          if (rs.exists()) return;
+          const batch = fs.writeBatch(db);
+          if (!ps.exists()) batch.set(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: st.soundEnabled !== false, reminderTimes: api.normRT(st.reminderTimes), createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+          batch.set(rRef, { ownerId: uid, dateKey, completed: true, completedAt: cleanAt(completedAt), createdAt: fs.serverTimestamp() });
+          await batch.commit();
+        } catch (e) { errInfo(e, 'create', 'users/' + uid + '/records/' + dateKey); }
+      },
+      pushSettings: async (reminderTimes, soundEnabled) => {
+        if (!curUser) return;
+        const uid = curUser.uid, pRef = fs.doc(db, 'users', uid), rt = api.normRT(reminderTimes);
+        try {
+          const ps = await fs.getDoc(pRef);
+          if (!ps.exists()) await fs.setDoc(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: soundEnabled !== false, reminderTimes: rt, createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+          else await fs.updateDoc(pRef, { soundEnabled: soundEnabled !== false, reminderTimes: rt, updatedAt: fs.serverTimestamp() });
+        } catch (e) { errInfo(e, 'update', 'users/' + uid); }
+      }
+    });
+    fa.onAuthStateChanged(auth, (u) => {
+      curUser = u || null;
+      if (!curUser) { cleanup(); syncedUid = null; }
+      emit();
+      if (curUser) syncUser(curUser);
+    });
+  } catch (e) {
+    // Offline or blocked CDN: keep localStorage mode silently
+  }
 })();
 </script>
 </body>
