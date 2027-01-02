@@ -403,10 +403,14 @@
   .di-list-scroll { flex: 1; overflow-y: auto; margin-top: 8px; padding-right: 2px; display: flex; flex-direction: column; gap: 4px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
   .di-yt-chip { padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; font-size: 10px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
   .di-yt-chip:hover { background: rgba(255,255,255,0.2); }
-  .di-tr-btn { width: 100%; border: 0; border-radius: 12px; padding: 6px 8px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+  .di-tr-row { display: flex; align-items: center; gap: 4px; }
+  .di-tr-btn { flex: 1; min-width: 0; border: 0; border-radius: 12px; padding: 6px 8px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
   .di-tr-btn:hover { background: rgba(255,255,255,0.08); }
   .di-tr-btn.on { background: rgba(255,255,255,0.16); }
+  .di-tr-del { border: 0; width: 26px; height: 26px; border-radius: 8px; background: transparent; color: rgba(255,255,255,0.45); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .di-tr-del:hover { background: rgba(255,75,75,0.22); color: #FF6B81; }
   .di-tr-sw { width: 24px; height: 24px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .di-sync-note { font-size: 9.5px; font-weight: 700; color: #2EE86D; text-align: left; margin-top: 4px; }
 
   .toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); animation: popIn 260ms ease; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
 
@@ -584,9 +588,10 @@
   const FACE_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
   const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
   const FACE_SAMPLES = 5;
-  const FACE_THRESHOLD = 0.48;
+  const FACE_THRESHOLD = 0.50;
+  const FACE_STRONG_THRESHOLD = 0.44;
   const FACE_REQ_FRAMES = 2;
-  const FACE_TIMEOUT_MS = 16000;
+  const FACE_TIMEOUT_MS = 14000;
   let faceModelPromise = null;
   function validDesc(a){ return Array.isArray(a) && a.length === 128 && a.every(n => typeof n === 'number' && isFinite(n)); }
   function sanitizeDescs(list){
@@ -658,10 +663,11 @@
     })().catch((e) => { faceModelPromise = null; throw e; });
     return faceModelPromise;
   }
+  function preloadFaceModels(){ ensureFaceModels().catch(()=>{}); }
   async function openCam(){
     if (!camSupported()) return { errorMessage: 'Trình duyệt không hỗ trợ camera (hoặc cần mở qua HTTPS).' };
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 } }, audio: false });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 360 }, height: { ideal: 360 } }, audio: false });
       return { stream };
     } catch(e) {
       const n = (e && e.name) ? String(e.name) : '';
@@ -676,24 +682,28 @@
   async function detectFace(video){
     const fa = window.faceapi;
     if (!fa || !video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return { status: 'none' };
-    const opts = new fa.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
+    const opts = new fa.TinyFaceDetectorOptions({ inputSize: 160, scoreThreshold: 0.45 });
     const dets = await fa.detectAllFaces(video, opts).withFaceLandmarks(true).withFaceDescriptors();
     if (!dets || !dets.length) return { status: 'none' };
     if (dets.length > 1) return { status: 'multiple' };
     const f = dets[0], md = Math.min(video.videoWidth, video.videoHeight);
-    if (Math.min(f.detection.box.width, f.detection.box.height) / md < 0.24) return { status: 'too_small' };
+    if (Math.min(f.detection.box.width, f.detection.box.height) / md < 0.22) return { status: 'too_small' };
     if (!f.descriptor || f.descriptor.length !== 128) return { status: 'none' };
     return { status: 'ok', descriptor: f.descriptor };
   }
   function matchFace(live){
     const stored = faceGetData();
-    if (!stored || !live || live.length !== 128) return { matched: false, distance: 1 };
+    if (!stored || !live || live.length !== 128) return { matched: false, strongMatch: false, distance: 1 };
     let best = 99;
-    stored.descriptors.forEach(d => {
-      let s = 0; for (let i=0; i<128; i++) { const df = (live[i]||0) - (d[i]||0); s += df * df; }
-      const dist = Math.sqrt(s); if (dist < best) best = dist;
-    });
-    return { matched: best <= FACE_THRESHOLD, distance: best };
+    const descs = stored.descriptors;
+    for (let k = 0; k < descs.length; k++) {
+      const d = descs[k];
+      let s = 0;
+      for (let i = 0; i < 128; i++) { const df = (live[i] || 0) - (d[i] || 0); s += df * df; }
+      const dist = Math.sqrt(s);
+      if (dist < best) best = dist;
+    }
+    return { matched: best <= FACE_THRESHOLD, strongMatch: best <= FACE_STRONG_THRESHOLD, distance: best };
   }
   let faceOn = faceIsEnrolled();
   let camActive = false;
@@ -750,12 +760,13 @@
     } catch(e){}
   }
   let tapticTimers = [];
+  let hapticsPrimed = false;
   function ensureTaptic(){
     let lbl = document.getElementById('tt27-taptic-label');
     if (lbl) return lbl;
     const w = document.createElement('div');
     w.setAttribute('aria-hidden', 'true');
-    w.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;';
+    w.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:0.01;pointer-events:none;z-index:-1;';
     const inp = document.createElement('input');
     inp.type = 'checkbox'; inp.id = 'tt27-taptic-switch'; inp.tabIndex = -1; inp.setAttribute('switch', '');
     lbl = document.createElement('label'); lbl.id = 'tt27-taptic-label'; lbl.htmlFor = 'tt27-taptic-switch';
@@ -766,6 +777,12 @@
     const ua = navigator.userAgent || '';
     return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
+  function unlockHaptics(){
+    if (hapticsPrimed) return;
+    hapticsPrimed = true;
+    ensureTaptic();
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(1); } catch(e){} }
+  }
   function tapticSeq(delays){
     tapticTimers.forEach(clearTimeout); tapticTimers = [];
     const lbl = ensureTaptic();
@@ -775,15 +792,15 @@
     });
   }
   function hapticOk(){
-    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([16,48,22]); } catch(e){} }
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([38,48,56]); } catch(e){} }
     if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0, 95]);
   }
   function hapticErr(){
-    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([45,50,45,50,60]); } catch(e){} }
-    if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0, 85, 170]);
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([65,50,65,50,90]); } catch(e){} }
+    if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0, 85, 175]);
   }
   function hapticTap(){
-    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(8); } catch(e){} }
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(14); } catch(e){} }
     if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0]);
   }
 
@@ -852,8 +869,10 @@
         + '<button type="button" class="fid-btn" id="fidBtn">' + fidBtnIcon + '<span id="fidBtnTxt">Mở khóa bằng Face ID</span></button>'
         + '<p class="fid-msg" id="fidMsgEl" style="display:none;"></p>';
       root.appendChild(cardEl);
+      root.addEventListener('pointerdown', unlockHaptics, { passive: true });
       cardEl.querySelectorAll('[data-pk]').forEach(btn=>{
         btn.addEventListener('click', ()=>{
+          unlockHaptics();
           const k = btn.getAttribute('data-pk');
           const rip = document.createElement('span'); rip.className = 'pk-rip'; btn.appendChild(rip);
           setTimeout(()=>rip.remove(), 420);
@@ -861,6 +880,7 @@
         });
       });
       document.getElementById('fidBtn').onclick = ()=>{
+        unlockHaptics();
         if (pinState === 'ok') return;
         if (camActive) { stopCamScan(); fidPhase = 'idle'; faceMsg = ''; renderPin(); return; }
         if (pinState === 'err' || fidPhase !== 'idle') return;
@@ -937,12 +957,12 @@
     if (!isPin) playFidSfx();
     hapticOk();
     renderPin();
-    setTimeout(()=>{ fidPhase = 'exit'; renderPin(); }, 720);
-    setTimeout(()=>{ unlocked = true; renderPin(); renderDi(); checkReminders(); }, 1140);
+    setTimeout(()=>{ fidPhase = 'exit'; renderPin(); }, 420);
+    setTimeout(()=>{ unlocked = true; renderPin(); renderDi(); checkReminders(); }, 720);
   }
   function runFid(scanMs, isPin){
     fidPhase = 'scanning';
-    if (isPin) playUnlockSfx(); else tone('sine', 520, 760, 0.06, 0.09);
+    if (isPin) { playUnlockSfx(); hapticOk(); } else tone('sine', 520, 760, 0.06, 0.09);
     renderPin();
     setTimeout(()=>finishUnlock(isPin), scanMs);
   }
@@ -965,6 +985,7 @@
     faceMsg = ''; pinState = 'idle'; fidPhase = 'scanning'; camActive = true; scanHint = 'Đang mở camera...';
     if (!isAuto) tone('sine', 520, 760, 0.06, 0.09);
     renderPin();
+    const modelTask = ensureFaceModels().then(() => true).catch(() => false);
     const cam = await openCam();
     if (scanSession !== mySess || unlocked) { if (cam.stream) stopStream(cam.stream); return; }
     if (!cam.stream) {
@@ -973,13 +994,12 @@
     camStream = cam.stream;
     const vid = document.getElementById('pinCamVid');
     if (vid) { vid.srcObject = cam.stream; try { await vid.play(); } catch(e){} }
-    setPinHintText('Đang tải AI nhận diện...');
-    try { await ensureFaceModels(); } catch(e) {
-      if (scanSession !== mySess) return;
+    setPinHintText('Nhìn thẳng vào camera...');
+    const modelsOk = await modelTask;
+    if (scanSession !== mySess || unlocked) return;
+    if (!modelsOk) {
       stopCamScan(); fidPhase = 'idle'; faceMsg = 'Chưa tải được AI nhận diện (cần mạng lần đầu). Hãy nhập mã PIN 8888.'; renderPin(); return;
     }
-    if (scanSession !== mySess || unlocked) return;
-    setPinHintText('Nhìn thẳng vào camera...');
     const t0 = Date.now();
     let streakHits = 0;
     const loop = async () => {
@@ -990,7 +1010,7 @@
         tone('sawtooth', 210, 140, 0.18, 0.08);
         hapticErr();
         renderPin();
-        setTimeout(()=>{ pinState = 'idle'; renderPin(); }, 520);
+        setTimeout(()=>{ pinState = 'idle'; renderPin(); }, 460);
         return;
       }
       const v = document.getElementById('pinCamVid');
@@ -1004,6 +1024,7 @@
           else if (sample.descriptor) {
             const m = matchFace(sample.descriptor);
             if (m.matched) {
+              if (m.strongMatch) { finishUnlock(false); return; }
               streakHits++;
               setPinHintText('Đang khớp khuôn mặt...');
               if (streakHits >= FACE_REQ_FRAMES) { finishUnlock(false); return; }
@@ -1014,9 +1035,9 @@
           }
         } catch(e){}
       }
-      scanTimer = setTimeout(loop, 260);
+      scanTimer = setTimeout(loop, 80);
     };
-    scanTimer = setTimeout(loop, 280);
+    scanTimer = setTimeout(loop, 40);
   }
   function closeEnroll(){
     enrollSession++;
@@ -1128,12 +1149,12 @@
     pinBuf += k;
     if (pinBuf.length === 4) {
       if (pinBuf === APP_PIN) {
-        runFid(520, true);
+        runFid(280, true);
       } else {
         pinState = 'err'; tone('sawtooth', 210, 140, 0.18, 0.08); hapticErr(); renderPin();
-        setTimeout(()=>{ pinBuf=''; pinState='idle'; renderPin(); }, 560);
+        setTimeout(()=>{ pinBuf=''; pinState='idle'; renderPin(); }, 520);
       }
-    } else renderPin();
+    } else { hapticTap(); renderPin(); }
   }
   window.addEventListener('keydown', e=>{
     if (unlocked) return;
@@ -1411,16 +1432,108 @@
   const REQ_SONGS = [{"title":"3 Strikes","artist":"Terror Jr","query":"Terror Jr 3 Strikes official audio","youtubeUrl":"https://www.youtube.com/results?search_query=Terror+Jr+3+Strikes+official+audio","colors":["#EC4899","#8B5CF6"]},{"title":"Để dành cho em","artist":"Dangrangto x DONAL","query":"Để dành cho em Dangrangto DONAL","youtubeUrl":"https://www.youtube.com/results?search_query=%C4%90%E1%BB%83+d%C3%A0nh+cho+em+Dangrangto+DONAL","colors":["#FF5A1F","#FACC15"]},{"title":"Thành Đô","artist":"Bản gốc / Remix","query":"Thành Đô music audio","youtubeUrl":"https://www.youtube.com/results?search_query=Th%C3%A0nh+%C4%90%C3%B4+nh%E1%BA%A1c","colors":["#06B6D4","#3B82F6"]}];
   const CAT_LABELS = [{"id":"all","label":"Tất cả"},{"id":"workout","label":"Tập"},{"id":"chill","label":"Chill"},{"id":"vibe","label":"Vibe"},{"id":"local","label":"Máy"}];
   const MUSIC_PREFS_KEY = 'tt27_music_prefs_v1';
+  const MUSIC_DB_NAME = 'tt27_music_db_v1';
+  const MUSIC_STORE = 'tracks';
+  const MAX_SYNC_AUDIO_BYTES = 10 * 1024 * 1024;
+  const AUDIO_CHUNK_RAW_BYTES = 330000;
+  const MAX_AUDIO_CHUNKS = 32;
   const LOCAL_GRADS = [
     { colors: ['#EC4899','#8B5CF6'], glow: 'rgba(236,72,153,0.44)' },
     { colors: ['#2EE86D','#0EA5E9'], glow: 'rgba(46,232,109,0.42)' },
     { colors: ['#FF5A1F','#FACC15'], glow: 'rgba(255,90,31,0.42)' },
     { colors: ['#06B6D4','#6366F1'], glow: 'rgba(6,182,212,0.42)' }
   ];
+  function normalizeTrackId(raw){
+    const c = String(raw || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 64);
+    return c.length >= 4 ? c : 'trk-' + Date.now();
+  }
+  function idbOpenMusic(){
+    return new Promise((res, rej) => {
+      if (!('indexedDB' in window)) { rej(new Error('no idb')); return; }
+      const req = indexedDB.open(MUSIC_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(MUSIC_STORE)) db.createObjectStore(MUSIC_STORE, { keyPath: 'id' });
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error || new Error('idb open'));
+    });
+  }
+  async function idbGetAllTracks(){
+    try {
+      const db = await idbOpenMusic();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(MUSIC_STORE, 'readonly');
+        const rq = tx.objectStore(MUSIC_STORE).getAll();
+        rq.onsuccess = () => res(Array.isArray(rq.result) ? rq.result : []);
+        rq.onerror = () => rej(rq.error);
+      });
+    } catch(e) { return []; }
+  }
+  async function idbGetTrack(id){
+    try {
+      const db = await idbOpenMusic();
+      return await new Promise((res, rej) => {
+        const tx = db.transaction(MUSIC_STORE, 'readonly');
+        const rq = tx.objectStore(MUSIC_STORE).get(id);
+        rq.onsuccess = () => res(rq.result || null);
+        rq.onerror = () => rej(rq.error);
+      });
+    } catch(e) { return null; }
+  }
+  async function idbPutTrack(rec){
+    const db = await idbOpenMusic();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(MUSIC_STORE, 'readwrite');
+      tx.objectStore(MUSIC_STORE).put(rec);
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function idbMarkTrackDeleted(id, updatedAt){
+    const ex = await idbGetTrack(id);
+    await idbPutTrack({
+      id,
+      title: ex ? ex.title : 'Deleted',
+      artist: ex ? ex.artist : 'Nhạc từ máy',
+      mimeType: ex ? ex.mimeType : 'audio/mpeg',
+      sizeBytes: 0,
+      colorIndex: ex ? ex.colorIndex : 0,
+      updatedAt,
+      deleted: true
+    });
+  }
+  async function blobToChunks(blob){
+    const buf = new Uint8Array(await blob.arrayBuffer());
+    const out = [];
+    for (let off = 0; off < buf.length; off += AUDIO_CHUNK_RAW_BYTES) {
+      const sl = buf.subarray(off, Math.min(buf.length, off + AUDIO_CHUNK_RAW_BYTES));
+      let bin = '';
+      for (let i = 0; i < sl.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, sl.subarray(i, Math.min(sl.length, i + 0x8000)));
+      }
+      out.push(btoa(bin));
+    }
+    return out;
+  }
+  function chunksToBlob(chunks, mimeType){
+    const parts = chunks.map(b64 => {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    });
+    return new Blob(parts, { type: mimeType || 'audio/mpeg' });
+  }
   let mPrefs = {};
   try { const rp = localStorage.getItem(MUSIC_PREFS_KEY); if (rp) mPrefs = JSON.parse(rp) || {}; } catch(e){}
+  const validCatIds = ['all'].concat(CAT_LABELS.map(c => c.id));
   let localTracks = [];
-  let mTrackId = (mPrefs.trackId && CURATED_MUSIC.some(t => t.id === mPrefs.trackId)) ? mPrefs.trackId : CURATED_MUSIC[0].id;
+  const localUrlMap = new Map();
+  let musicSyncNote = '';
+  let prefsPushTimer = null;
+  let applyingCloudPrefs = false;
+  let mTrackId = (typeof mPrefs.trackId === 'string' && mPrefs.trackId.length > 0) ? mPrefs.trackId : CURATED_MUSIC[0].id;
   let mPlaying = false;
   let mBuffering = false;
   let mShuffle = Boolean(mPrefs.shuffle);
@@ -1435,9 +1548,9 @@
   let mRaf = null;
 
   let diExp = false;
-  let diTab = 'streak';
+  let diTab = mPrefs.activeTab === 'music' ? 'music' : 'streak';
   let diShowList = false;
-  let diCat = 'all';
+  let diCat = (typeof mPrefs.catFilter === 'string' && validCatIds.includes(mPrefs.catFilter)) ? mPrefs.catFilter : 'all';
   let diCel = false;
   let diCelTimer = null;
   let diPressed = false;
@@ -1459,21 +1572,91 @@
   const diShufSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>';
   const diRepSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
   const diListSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>';
+  const diTrashSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
 
   function fmtAud(sec){
     if (!isFinite(sec) || sec < 0) return '0:00';
     const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
     return m + ':' + String(s).padStart(2, '0');
   }
+  function recToLocalTrack(rec){
+    let url = localUrlMap.get(rec.id);
+    if (!url && rec.blob) {
+      url = URL.createObjectURL(rec.blob);
+      localUrlMap.set(rec.id, url);
+    }
+    const pal = LOCAL_GRADS[(rec.colorIndex || 0) % LOCAL_GRADS.length];
+    return { id: rec.id, title: rec.title, artist: rec.artist || 'Nhạc từ máy', category: 'local', url: url || '', colors: pal.colors, glow: pal.glow, isLocal: true, updatedAt: rec.updatedAt };
+  }
+  async function refreshLocalTracks(){
+    const recs = await idbGetAllTracks();
+    const alive = recs.filter(r => r && !r.deleted && r.blob).sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
+    const aliveIds = new Set(alive.map(r => r.id));
+    localUrlMap.forEach((u, id) => { if (!aliveIds.has(id)) { try { URL.revokeObjectURL(u); } catch(e){} localUrlMap.delete(id); } });
+    localTracks = alive.map(recToLocalTrack);
+    if (mTrackId.indexOf('local-') === 0 && !localTracks.some(t => t.id === mTrackId)) {
+      if (mPlaying) { const a = document.getElementById('diAudioLocal'); if (a) a.pause(); mPlaying = false; mWantPlay = false; }
+      mTrackId = CURATED_MUSIC[0].id;
+    }
+    renderDi();
+  }
+  function getMusicPrefsObj(){
+    return { trackId: mTrackId, shuffle: mShuffle, loopOne: mLoopOne, activeTab: diTab, catFilter: diCat, updatedAt: typeof mPrefs.updatedAt === 'string' ? mPrefs.updatedAt : new Date(0).toISOString() };
+  }
   function allTracks(){ return localTracks.concat(CURATED_MUSIC); }
   function curTrack(){
     const list = allTracks();
     return list.find(t => t.id === mTrackId) || CURATED_MUSIC[0];
   }
-  function saveMPrefs(){
-    const t = curTrack();
-    if (t.isLocal) return;
-    try { localStorage.setItem(MUSIC_PREFS_KEY, JSON.stringify({ trackId: t.id, shuffle: mShuffle, loopOne: mLoopOne })); } catch(e){}
+  function saveMPrefs(skipCloud){
+    const next = { trackId: mTrackId, shuffle: mShuffle, loopOne: mLoopOne, activeTab: diTab, catFilter: diCat, updatedAt: new Date().toISOString() };
+    mPrefs = next;
+    try { localStorage.setItem(MUSIC_PREFS_KEY, JSON.stringify(next)); } catch(e){}
+    if (skipCloud || applyingCloudPrefs || !cloudBridge || !cloudUser) return;
+    if (prefsPushTimer) clearTimeout(prefsPushTimer);
+    prefsPushTimer = setTimeout(() => {
+      if (cloudBridge && cloudUser) cloudBridge.pushMusicPrefs(next);
+    }, 450);
+  }
+  function applyCloudMusicPrefs(p){
+    if (!p || typeof p !== 'object') return;
+    const localMs = Date.parse(mPrefs.updatedAt || '') || 0;
+    const cloudMs = Date.parse(p.updatedAt || '') || 0;
+    if (cloudMs && cloudMs <= localMs) return;
+    applyingCloudPrefs = true;
+    mPrefs = p;
+    try { localStorage.setItem(MUSIC_PREFS_KEY, JSON.stringify(p)); } catch(e){}
+    if (typeof p.shuffle === 'boolean') mShuffle = p.shuffle;
+    if (typeof p.loopOne === 'boolean') {
+      mLoopOne = p.loopOne;
+      const a1 = document.getElementById('diAudioRemote'), a2 = document.getElementById('diAudioLocal');
+      if (a1) a1.loop = mLoopOne; if (a2) a2.loop = mLoopOne;
+    }
+    if (p.activeTab === 'music' || p.activeTab === 'streak') diTab = p.activeTab;
+    if (typeof p.catFilter === 'string' && validCatIds.includes(p.catFilter)) diCat = p.catFilter;
+    if (typeof p.trackId === 'string' && p.trackId.length > 0 && p.trackId !== mTrackId) {
+      if (p.trackId.indexOf('local-') !== 0 || localTracks.some(t => t.id === p.trackId)) mTrackId = p.trackId;
+    }
+    applyingCloudPrefs = false;
+    renderDi();
+  }
+  async function deleteLocalTrack(id){
+    hapticTap();
+    const updatedAt = new Date().toISOString();
+    try { await idbMarkTrackDeleted(id, updatedAt); } catch(e){}
+    const u = localUrlMap.get(id);
+    if (u) { try { URL.revokeObjectURL(u); } catch(e){} localUrlMap.delete(id); }
+    localTracks = localTracks.filter(t => t.id !== id);
+    if (mTrackId === id) {
+      const a = document.getElementById('diAudioLocal');
+      if (a) a.pause();
+      mPlaying = false; mWantPlay = false;
+      mTrackId = CURATED_MUSIC[0].id;
+      saveMPrefs();
+    }
+    renderDi();
+    showToast('Đã xóa bài hát.');
+    if (cloudBridge && cloudUser) cloudBridge.deleteMusicTrack(id, updatedAt);
   }
   function audioElFor(t){ return document.getElementById(t.isLocal ? 'diAudioLocal' : 'diAudioRemote'); }
   function stopOtherAud(isLocal){
@@ -1645,6 +1828,7 @@
     diTab = tab;
     if (tab === 'streak') diShowList = false;
     hapticTap();
+    saveMPrefs();
     renderDi();
   }
   function pulseDiCel(){
@@ -1672,19 +1856,40 @@
     bindAud('diAudioRemote', false);
     bindAud('diAudioLocal', true);
     const fi = document.getElementById('diFileInput');
-    if (fi) fi.addEventListener('change', ()=>{
+    if (fi) fi.addEventListener('change', async ()=>{
       const files = fi.files;
       if (!files || !files.length) return;
       const added = [];
+      const toUpload = [];
+      const skippedCloud = [];
       for (let i=0; i<files.length; i++) {
         const f = files[i];
-        const url = URL.createObjectURL(f);
-        const pal = LOCAL_GRADS[(localTracks.length + i) % LOCAL_GRADS.length];
-        const nm = f.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
-        added.push({ id: 'local-' + Date.now() + '-' + i, title: nm || 'Nhạc của bạn', artist: 'Nhạc từ máy', category: 'local', url, colors: pal.colors, glow: pal.glow, isLocal: true });
+        const colorIndex = (localTracks.length + i) % LOCAL_GRADS.length;
+        const nm = f.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120);
+        const id = normalizeTrackId('local-' + Date.now() + '-' + i);
+        const updatedAt = new Date().toISOString();
+        const rec = { id, title: nm || 'Nhạc của bạn', artist: 'Nhạc từ máy', mimeType: f.type || 'audio/mpeg', sizeBytes: f.size, colorIndex, updatedAt, deleted: false, blob: f };
+        try { await idbPutTrack(rec); } catch(e){}
+        added.push(recToLocalTrack(rec));
+        if (f.size <= MAX_SYNC_AUDIO_BYTES) toUpload.push(rec);
+        else skippedCloud.push(rec.title);
       }
       fi.value = '';
-      if (added.length) { localTracks = added.concat(localTracks); diCat = 'local'; selectTrack(added[0]); }
+      if (added.length) {
+        localTracks = added.concat(localTracks);
+        diCat = 'local';
+        selectTrack(added[0]);
+        if (skippedCloud.length) showToast('Đã lưu trên máy (file >10MB không đồng bộ Google).');
+      }
+      if (toUpload.length && cloudBridge && cloudUser) {
+        for (let i=0; i<toUpload.length; i++) {
+          musicSyncNote = 'Đang tải lên ' + (i+1) + '/' + toUpload.length + '...';
+          renderDi();
+          try { await cloudBridge.pushMusicTrack(toUpload[i]); } catch(e){}
+        }
+        musicSyncNote = '';
+        renderDi();
+      }
     });
     el.addEventListener('keydown', (e)=>{
       if (e.target !== el) return;
@@ -1692,6 +1897,8 @@
     });
     el.addEventListener('pointerdown', (e)=>{
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      unlockHaptics();
+      hapticTap();
       const t = e.target;
       const onInt = Boolean(t && t.closest && t.closest('button, input, a, .di-list-scroll'));
       diPtr = { id: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, onInt };
@@ -1761,7 +1968,7 @@
     el.setAttribute('aria-expanded', diExp ? 'true' : 'false');
     scrim.classList.toggle('on', diExp);
     applyDiTransform();
-    const key = [diExp?1:0, diTab, diShowList?1:0, diCat, diCel?1:0, s.streak, s.dayNum, isDone?1:0, compTime, nxt||'', t.id, mPlaying?1:0, mBuffering?1:0, mShuffle?1:0, mLoopOne?1:0, mErr, localTracks.length].join('|');
+    const key = [diExp?1:0, diTab, diShowList?1:0, diCat, diCel?1:0, s.streak, s.dayNum, isDone?1:0, compTime, nxt||'', t.id, mPlaying?1:0, mBuffering?1:0, mShuffle?1:0, mLoopOne?1:0, mErr, localTracks.length, musicSyncNote].join('|');
     if (key === diLastKey || (diDrag && diDrag.active)) return;
     diLastKey = key;
     const baseShell = '<span class="di-app-sheen" aria-hidden="true"></span><span class="di-app-lens" aria-hidden="true"></span>';
@@ -1835,7 +2042,7 @@
           ? '<p style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);padding:16px 0;text-align:center;">Chưa có nhạc từ máy. Bấm nút <b>+ MP3</b> để thêm nhé!</p>'
           : filtered.map(tr => {
               const act = tr.id === mTrackId;
-              return '<button type="button" class="di-tr-btn' + (act?' on':'') + '" data-tr-id="' + escHtml(tr.id) + '">'
+              const btn = '<button type="button" class="di-tr-btn' + (act?' on':'') + '" data-tr-id="' + escHtml(tr.id) + '">'
                 + '<span style="display:flex;align-items:center;gap:8px;min-width:0;">'
                 + '<span class="di-tr-sw" style="background:linear-gradient(135deg,' + tr.colors[0] + ',' + tr.colors[1] + ');">' + diMusicSvg + '</span>'
                 + '<span style="min-width:0;">'
@@ -1843,11 +2050,15 @@
                 + '<span style="display:block;font-size:9.5px;font-weight:600;color:rgba(255,255,255,0.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(tr.artist) + (tr.bpm ? ' · ' + tr.bpm + ' BPM' : '') + '</span>'
                 + '</span></span>'
                 + '<span style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,0.45);flex-shrink:0;font-variant-numeric:tabular-nums;">' + (act && mPlaying ? '▶' : (tr.durationLabel || 'MP3')) + '</span></button>';
+              return tr.isLocal
+                ? '<div class="di-tr-row">' + btn + '<button type="button" class="di-tr-del" data-del-tr="' + escHtml(tr.id) + '" aria-label="Xóa bài hát">' + diTrashSvg + '</button></div>'
+                : btn;
             }).join('');
         drawerHtml = '<div class="di-drawer">'
           + '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">'
           + '<div class="di-cats">' + CAT_LABELS.map(c => '<button type="button" class="di-cat' + (diCat===c.id?' on':'') + '" data-di-cat="' + c.id + '">' + escHtml(c.label) + '</button>').join('') + '</div>'
           + '<button type="button" class="di-up-btn" id="diUpBtn">+ MP3</button></div>'
+          + (musicSyncNote ? '<div class="di-sync-note">' + escHtml(musicSyncNote) + '</div>' : '')
           + '<div class="di-list-scroll">' + ytHtml + listBody + '</div></div>';
       }
       el.innerHTML = baseShell + '<div class="di-exp-inner">' + tabsHtml
@@ -1916,10 +2127,13 @@
     const lb = document.getElementById('diListBtn'); if (lb) lb.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); diShowList = !diShowList; renderDi(); };
     const up = document.getElementById('diUpBtn'); if (up) up.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); const f = document.getElementById('diFileInput'); if (f) f.click(); };
     el.querySelectorAll('[data-di-cat]').forEach(btn=>{
-      btn.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); diCat = btn.getAttribute('data-di-cat') || 'all'; renderDi(); };
+      btn.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); diCat = btn.getAttribute('data-di-cat') || 'all'; saveMPrefs(); renderDi(); };
     });
     el.querySelectorAll('[data-tr-id]').forEach(btn=>{
       btn.onclick = (ev)=>{ ev.stopPropagation(); const id = btn.getAttribute('data-tr-id'); const tr = allTracks().find(x => x.id === id); if (tr) selectTrack(tr); };
+    });
+    el.querySelectorAll('[data-del-tr]').forEach(btn=>{
+      btn.onclick = (ev)=>{ ev.stopPropagation(); const id = btn.getAttribute('data-del-tr'); if (id) deleteLocalTrack(id); };
     });
   }
 
@@ -2008,15 +2222,30 @@
     },
     setBridge: (b) => { cloudBridge = b; },
     toast: showToast,
-    normRT
+    normRT,
+    MAX_SYNC_AUDIO_BYTES,
+    MAX_AUDIO_CHUNKS,
+    normalizeTrackId,
+    idbGetAllTracks,
+    idbGetTrack,
+    idbPutTrack,
+    idbMarkTrackDeleted,
+    blobToChunks,
+    chunksToBlob,
+    refreshLocalTracks,
+    getMusicPrefs: getMusicPrefsObj,
+    applyCloudMusicPrefs,
+    setMusicSyncNote: (note) => { musicSyncNote = note || ''; renderDi(); }
   };
 
   renderPin();
   render();
   renderDi();
+  refreshLocalTracks();
   if (faceIsEnrolled() && camSupported()) {
+    preloadFaceModels();
     autoScanDone = true;
-    setTimeout(() => startFaceScan(true), 260);
+    setTimeout(() => startFaceScan(true), 80);
   }
   setInterval(checkReminders, 20000);
 })();
@@ -2040,7 +2269,8 @@
     const db = fs.getFirestore(app, cfg.firestoreDatabaseId);
     const provider = new fa.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, unsubFace = null, syncedUid = null;
+    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, unsubFace = null, unsubMusic = null, unsubMPrefs = null, syncedUid = null;
+    const downloadingTracks = new Set();
     const emit = () => api.setCloudMeta(curUser, busy, syncing);
     const isoOk = (r) => (typeof r === 'string' && r.trim().length >= 10 && r.trim().length <= 40 && !isNaN(Date.parse(r.trim()))) ? r.trim() : new Date().toISOString().slice(0, 40);
     const isoMs = (r) => { const m = typeof r === 'string' ? Date.parse(r) : NaN; return isFinite(m) ? m : 0; };
@@ -2054,6 +2284,170 @@
       if (unsubRec) { unsubRec(); unsubRec = null; }
       if (unsubProf) { unsubProf(); unsubProf = null; }
       if (unsubFace) { unsubFace(); unsubFace = null; }
+      if (unsubMusic) { unsubMusic(); unsubMusic = null; }
+      if (unsubMPrefs) { unsubMPrefs(); unsubMPrefs = null; }
+    };
+    const ensureProfileDoc = async (uid) => {
+      const st = api.getState(), pRef = fs.doc(db, 'users', uid);
+      const ps = await fs.getDoc(pRef);
+      if (!ps.exists()) {
+        await fs.setDoc(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: st.soundEnabled !== false, reminderTimes: api.normRT(st.reminderTimes), createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+      }
+    };
+    const pushMusicTrackCloud = async (uid, rec) => {
+      if (!rec || !rec.blob || rec.deleted || rec.sizeBytes <= 0 || rec.sizeBytes > api.MAX_SYNC_AUDIO_BYTES) return false;
+      const trackId = api.normalizeTrackId(rec.id);
+      const chunks = await api.blobToChunks(rec.blob);
+      if (!chunks.length || chunks.length > api.MAX_AUDIO_CHUNKS) return false;
+      await ensureProfileDoc(uid);
+      const tRef = fs.doc(db, 'users', uid, 'music', trackId);
+      const ex = await fs.getDoc(tRef);
+      const ts = isoOk(rec.updatedAt);
+      for (let i = 0; i < chunks.length; i++) {
+        const cRef = fs.doc(db, 'users', uid, 'music', trackId, 'chunks', String(i));
+        const cs = await fs.getDoc(cRef);
+        if (!cs.exists()) {
+          await fs.setDoc(cRef, { ownerId: uid, index: i, data: chunks[i], createdAt: fs.serverTimestamp() });
+        }
+      }
+      const meta = {
+        title: String(rec.title || 'Nhạc của bạn').slice(0, 120),
+        artist: String(rec.artist || 'Nhạc từ máy').slice(0, 80),
+        mimeType: String(rec.mimeType || 'audio/mpeg').slice(0, 80),
+        sizeBytes: rec.sizeBytes,
+        chunkCount: chunks.length,
+        colorIndex: Math.max(0, Math.min(3, Math.floor(Number(rec.colorIndex) || 0))),
+        deleted: false,
+        clientUpdatedAt: ts,
+        updatedAt: fs.serverTimestamp()
+      };
+      if (!ex.exists()) await fs.setDoc(tRef, Object.assign({ ownerId: uid, createdAt: fs.serverTimestamp() }, meta));
+      else await fs.updateDoc(tRef, meta);
+      return true;
+    };
+    const deleteMusicTrackCloud = async (uid, rawId, updatedAt) => {
+      const trackId = api.normalizeTrackId(rawId);
+      const tRef = fs.doc(db, 'users', uid, 'music', trackId);
+      const ex = await fs.getDoc(tRef);
+      if (!ex.exists()) return;
+      const oldCount = Number((ex.data() || {}).chunkCount) || 0;
+      await fs.updateDoc(tRef, {
+        title: String((ex.data() || {}).title || 'Deleted').slice(0, 120),
+        artist: String((ex.data() || {}).artist || 'Nhạc từ máy').slice(0, 80),
+        mimeType: String((ex.data() || {}).mimeType || 'audio/mpeg').slice(0, 80),
+        sizeBytes: 0, chunkCount: 0, deleted: true,
+        clientUpdatedAt: isoOk(updatedAt), updatedAt: fs.serverTimestamp()
+      });
+      for (let i = 0; i < oldCount; i++) {
+        try { await fs.deleteDoc(fs.doc(db, 'users', uid, 'music', trackId, 'chunks', String(i))); } catch(e){}
+      }
+    };
+    const downloadMusicTrackCloud = async (uid, trackId, d) => {
+      if (downloadingTracks.has(trackId)) return false;
+      downloadingTracks.add(trackId);
+      try {
+        const count = Number(d.chunkCount) || 0;
+        if (count < 1 || count > api.MAX_AUDIO_CHUNKS) return false;
+        const b64s = [];
+        for (let i = 0; i < count; i++) {
+          const cs = await fs.getDoc(fs.doc(db, 'users', uid, 'music', trackId, 'chunks', String(i)));
+          if (!cs.exists()) return false;
+          const dt = cs.data() || {};
+          if (typeof dt.data !== 'string' || !dt.data.length) return false;
+          b64s.push(dt.data);
+        }
+        const mime = typeof d.mimeType === 'string' && d.mimeType ? d.mimeType : 'audio/mpeg';
+        const blob = api.chunksToBlob(b64s, mime);
+        await api.idbPutTrack({
+          id: trackId,
+          title: typeof d.title === 'string' ? d.title : 'Nhạc của bạn',
+          artist: typeof d.artist === 'string' ? d.artist : 'Nhạc từ máy',
+          mimeType: mime,
+          sizeBytes: Number(d.sizeBytes) || blob.size,
+          colorIndex: Number(d.colorIndex) || 0,
+          updatedAt: isoOk(d.clientUpdatedAt),
+          deleted: false,
+          blob
+        });
+        return true;
+      } finally {
+        downloadingTracks.delete(trackId);
+      }
+    };
+    const syncMusicLibCloud = async (uid) => {
+      const localList = await api.idbGetAllTracks();
+      const localMap = new Map(localList.map(r => [api.normalizeTrackId(r.id), r]));
+      const snap = await fs.getDocs(fs.query(fs.collection(db, 'users', uid, 'music'), fs.where('ownerId', '==', uid), fs.limit(50)));
+      const cloudMap = new Map();
+      snap.forEach(docSnap => cloudMap.set(docSnap.id, docSnap.data()));
+      let pulled = 0, uploaded = 0, removed = 0;
+      for (const [id, d] of cloudMap.entries()) {
+        const loc = localMap.get(id);
+        const cloudMs = isoMs(d.clientUpdatedAt);
+        const locMs = isoMs(loc && loc.updatedAt);
+        if (d.deleted === true) {
+          if (loc && !loc.deleted && cloudMs >= locMs) {
+            await api.idbMarkTrackDeleted(id, isoOk(d.clientUpdatedAt));
+            removed++;
+          } else if (loc && !loc.deleted && locMs > cloudMs && loc.blob) {
+            if (await pushMusicTrackCloud(uid, loc)) uploaded++;
+          }
+          continue;
+        }
+        if (!loc || loc.deleted || !loc.blob || cloudMs > locMs) {
+          if (await downloadMusicTrackCloud(uid, id, d)) pulled++;
+        } else if (locMs > cloudMs && loc.blob) {
+          if (await pushMusicTrackCloud(uid, loc)) uploaded++;
+        }
+      }
+      for (const [id, loc] of localMap.entries()) {
+        if (cloudMap.has(id) || loc.deleted || !loc.blob) continue;
+        if (loc.sizeBytes <= api.MAX_SYNC_AUDIO_BYTES) {
+          if (await pushMusicTrackCloud(uid, loc)) uploaded++;
+        }
+      }
+      if (pulled > 0 || removed > 0) await api.refreshLocalTracks();
+      return { pulled, uploaded, removed };
+    };
+    const pushMusicPrefsCloud = async (uid, p) => {
+      await ensureProfileDoc(uid);
+      const ref = fs.doc(db, 'users', uid, 'prefs', 'music');
+      const ex = await fs.getDoc(ref);
+      const payload = {
+        trackId: String(p.trackId || '').slice(0, 80),
+        shuffle: Boolean(p.shuffle),
+        loopOne: Boolean(p.loopOne),
+        activeTab: p.activeTab === 'music' ? 'music' : 'streak',
+        catFilter: String(p.catFilter || 'all').slice(0, 24),
+        clientUpdatedAt: isoOk(p.updatedAt),
+        updatedAt: fs.serverTimestamp()
+      };
+      if (!ex.exists()) await fs.setDoc(ref, Object.assign({ ownerId: uid, createdAt: fs.serverTimestamp() }, payload));
+      else await fs.updateDoc(ref, payload);
+    };
+    const syncMusicPrefsCloud = async (uid) => {
+      const ref = fs.doc(db, 'users', uid, 'prefs', 'music');
+      const snap = await fs.getDoc(ref);
+      const loc = api.getMusicPrefs();
+      if (!snap.exists()) {
+        if (isoMs(loc.updatedAt) > 0) await pushMusicPrefsCloud(uid, loc);
+        return;
+      }
+      const d = snap.data() || {};
+      const cloudMs = isoMs(d.clientUpdatedAt);
+      const locMs = isoMs(loc.updatedAt);
+      if (cloudMs > locMs) {
+        api.applyCloudMusicPrefs({
+          trackId: typeof d.trackId === 'string' ? d.trackId : loc.trackId,
+          shuffle: Boolean(d.shuffle),
+          loopOne: Boolean(d.loopOne),
+          activeTab: d.activeTab === 'music' ? 'music' : 'streak',
+          catFilter: typeof d.catFilter === 'string' ? d.catFilter : 'all',
+          updatedAt: isoOk(d.clientUpdatedAt)
+        });
+      } else if (locMs > cloudMs) {
+        await pushMusicPrefsCloud(uid, loc);
+      }
     };
     const pushFaceCloud = async (uid, descs, clientUpdatedAt) => {
       const values = api.flattenDescs(descs);
@@ -2223,6 +2617,44 @@
             api.toast('Face ID đã được tắt trên thiết bị khác.');
           }
         }, (e) => errInfo(e, 'get', 'users/' + uid + '/security/faceid'));
+        syncMusicPrefsCloud(uid).catch(e => errInfo(e, 'write', 'users/' + uid + '/prefs/music'));
+        syncMusicLibCloud(uid).then(res => {
+          if (res.pulled > 0) api.toast('Đã tải ' + res.pulled + ' bài nhạc từ Google!');
+        }).catch(e => errInfo(e, 'write', 'users/' + uid + '/music'));
+        unsubMPrefs = fs.onSnapshot(fs.doc(db, 'users', uid, 'prefs', 'music'), (snap) => {
+          if (!snap.exists()) return;
+          const d = snap.data() || {};
+          api.applyCloudMusicPrefs({
+            trackId: typeof d.trackId === 'string' ? d.trackId : '',
+            shuffle: Boolean(d.shuffle),
+            loopOne: Boolean(d.loopOne),
+            activeTab: d.activeTab === 'music' ? 'music' : 'streak',
+            catFilter: typeof d.catFilter === 'string' ? d.catFilter : 'all',
+            updatedAt: isoOk(d.clientUpdatedAt)
+          });
+        }, (e) => errInfo(e, 'get', 'users/' + uid + '/prefs/music'));
+        unsubMusic = fs.onSnapshot(
+          fs.query(fs.collection(db, 'users', uid, 'music'), fs.where('ownerId', '==', uid), fs.limit(50)),
+          async (snap) => {
+            let changed = false;
+            for (const ch of snap.docChanges()) {
+              const id = ch.doc.id, d = ch.doc.data() || {};
+              const loc = await api.idbGetTrack(id);
+              const cloudMs = isoMs(d.clientUpdatedAt);
+              const locMs = isoMs(loc && loc.updatedAt);
+              if (d.deleted === true) {
+                if (loc && !loc.deleted && cloudMs >= locMs) {
+                  await api.idbMarkTrackDeleted(id, isoOk(d.clientUpdatedAt));
+                  changed = true;
+                }
+              } else if (!loc || loc.deleted || !loc.blob || cloudMs > locMs) {
+                if (await downloadMusicTrackCloud(uid, id, d)) changed = true;
+              }
+            }
+            if (changed) await api.refreshLocalTracks();
+          },
+          (e) => errInfo(e, 'list', 'users/' + uid + '/music')
+        );
       } catch (e) {
         syncedUid = null;
         errInfo(e, 'write', 'users/' + uid);
@@ -2281,6 +2713,21 @@
         if (!curUser) return;
         try { await disableFaceCloud(curUser.uid); }
         catch (e) { errInfo(e, 'update', 'users/' + curUser.uid + '/security/faceid'); }
+      },
+      pushMusicTrack: async (rec) => {
+        if (!curUser) return false;
+        try { return await pushMusicTrackCloud(curUser.uid, rec); }
+        catch (e) { errInfo(e, 'write', 'users/' + curUser.uid + '/music'); return false; }
+      },
+      deleteMusicTrack: async (id, updatedAt) => {
+        if (!curUser) return;
+        try { await deleteMusicTrackCloud(curUser.uid, id, updatedAt); }
+        catch (e) { errInfo(e, 'update', 'users/' + curUser.uid + '/music/' + id); }
+      },
+      pushMusicPrefs: async (prefs) => {
+        if (!curUser) return;
+        try { await pushMusicPrefsCloud(curUser.uid, prefs); }
+        catch (e) { errInfo(e, 'write', 'users/' + curUser.uid + '/prefs/music'); }
       }
     });
     fa.onAuthStateChanged(auth, (u) => {
