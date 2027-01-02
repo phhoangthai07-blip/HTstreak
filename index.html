@@ -589,20 +589,46 @@
   const FACE_TIMEOUT_MS = 16000;
   let faceModelPromise = null;
   function validDesc(a){ return Array.isArray(a) && a.length === 128 && a.every(n => typeof n === 'number' && isFinite(n)); }
+  function sanitizeDescs(list){
+    if (!Array.isArray(list)) return [];
+    return list.filter(validDesc).slice(0, FACE_SAMPLES).map(d => d.map(n => Math.round(n * 1e6) / 1e6));
+  }
+  function flattenDescs(list){
+    const clean = sanitizeDescs(list), out = [];
+    for (let i = 0; i < clean.length; i++) { for (let j = 0; j < 128; j++) out.push(clean[i][j]); }
+    return out;
+  }
+  function unflattenDescs(values, sampleCount){
+    if (!Array.isArray(values)) return [];
+    const c = (typeof sampleCount === 'number' && Math.floor(sampleCount) === sampleCount) ? sampleCount : 0;
+    if (c < 1 || c > FACE_SAMPLES || values.length !== c * 128) return [];
+    const out = [];
+    for (let s = 0; s < c; s++) {
+      const sl = values.slice(s * 128, (s + 1) * 128);
+      if (!validDesc(sl)) return [];
+      out.push(sl);
+    }
+    return out;
+  }
   function faceGetData(){
     try {
       const raw = localStorage.getItem(FACE_DATA_KEY);
       if (!raw) return null;
       const p = JSON.parse(raw);
-      if (p && Array.isArray(p.descriptors) && p.descriptors.length > 0 && p.descriptors.every(validDesc)) return p;
+      if (p && Array.isArray(p.descriptors) && p.descriptors.length > 0 && p.descriptors.every(validDesc)) {
+        return { version: 1, descriptors: p.descriptors.slice(0, FACE_SAMPLES), createdAt: typeof p.createdAt === 'string' ? p.createdAt : '' };
+      }
     } catch(e){}
     return null;
   }
   function faceIsEnrolled(){ return faceGetData() !== null; }
-  function faceSave(descs){
-    const clean = descs.filter(validDesc).slice(0, FACE_SAMPLES);
-    if (!clean.length) return;
-    try { localStorage.setItem(FACE_DATA_KEY, JSON.stringify({ version: 1, descriptors: clean, createdAt: new Date().toISOString() })); } catch(e){}
+  function faceSave(descs, createdAtOpt){
+    const clean = sanitizeDescs(descs);
+    if (!clean.length) return null;
+    const ts = (typeof createdAtOpt === 'string' && createdAtOpt.trim().length >= 10 && createdAtOpt.trim().length <= 40) ? createdAtOpt.trim() : new Date().toISOString();
+    const payload = { version: 1, descriptors: clean, createdAt: ts };
+    try { localStorage.setItem(FACE_DATA_KEY, JSON.stringify(payload)); } catch(e){}
+    return payload;
   }
   function faceClear(){ try { localStorage.removeItem(FACE_DATA_KEY); } catch(e){} }
   function camSupported(){ return Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'); }
@@ -928,7 +954,7 @@
         tone('sawtooth', 210, 140, 0.18, 0.08);
         hapticErr();
         faceMsg = camSupported()
-          ? 'Chưa thiết lập khuôn mặt. Hãy nhập PIN 8888 → Thống kê → Thiết lập Face ID.'
+          ? 'Chưa có dữ liệu Face ID trên máy này. Nhập PIN 8888 → Thống kê → Liên kết Google (nếu đã thiết lập trên máy khác) hoặc Thiết lập Face ID.'
           : 'Mở trang web trên trình duyệt HTTPS có camera để thiết lập Face ID trong app.';
         renderPin();
       }
@@ -1016,7 +1042,7 @@
       + '<div id="feOv" class="fe-ov dark"><div class="fid-st"><span class="fid-hl"></span><div class="fid-vx"><span class="fid-ob fid-o1"></span><span class="fid-ob fid-o2"></span><span class="fid-ob fid-o3"></span><span class="fid-ob fid-o4"></span></div></div></div>'
       + '</div></div>'
       + '<p class="fe-hint" id="feHint">Đang tải AI nhận diện khuôn mặt...</p>'
-      + '<p class="fe-sub">Chỉ lưu mã số khuôn mặt ngay trong trình duyệt, không lưu ảnh gốc.</p>'
+      + '<p class="fe-sub">Chỉ lưu mã số khuôn mặt (không lưu ảnh gốc), đồng bộ riêng theo tài khoản Google.</p>'
       + '<div id="feFoot"></div></div>';
     root.onclick = (e) => { if (e.target === root) closeEnroll(); };
     document.getElementById('feClose').onclick = closeEnroll;
@@ -1065,7 +1091,7 @@
             else if (n === 3) setHint('Xoay nhẹ sang phải một chút... (3/5)');
             else if (n === 4) setHint('Nhìn thẳng camera lần cuối... (4/5)');
             if (n >= FACE_SAMPLES) {
-              faceSave(samples);
+              const savedFace = faceSave(samples);
               faceOn = true;
               stopStream(enrollStream); enrollStream = null;
               const ti = document.getElementById('feTitle'); if (ti) ti.textContent = 'Hoàn tất thiết lập!';
@@ -1075,7 +1101,13 @@
               playFidSfx();
               hapticOk();
               renderStats();
-              enrollFinishTimer = setTimeout(()=>{ closeEnroll(); showToast('Đã thiết lập Face ID trong app!'); }, 1150);
+              if (cloudUser && cloudBridge && cloudBridge.pushFace && savedFace) {
+                cloudBridge.pushFace(savedFace.descriptors, savedFace.createdAt);
+              }
+              enrollFinishTimer = setTimeout(()=>{
+                closeEnroll();
+                showToast(cloudUser ? 'Đã lưu Face ID & đồng bộ lên Google!' : 'Đã thiết lập Face ID trong app! Liên kết Google để đồng bộ sang máy khác.');
+              }, 1150);
               return;
             }
           }
@@ -1276,7 +1308,7 @@
     const camOk = camSupported();
     const bioHtml = '<div class="gs-card bio"><div class="gs-left"><div class="bio-av">' + fidMiniSvg + '</div><div style="min-width:0;">'
       + '<div class="gs-name">' + (faceOn ? 'Face ID trong app đã bật' : 'Face ID trong app') + '</div>'
-      + '<div class="gs-sub">' + (faceOn ? 'Tự nhận diện qua camera khi mở app.' : camOk ? 'Quét khuôn mặt bằng camera, không cần máy hỗ trợ Face ID.' : 'Mở bằng link web HTTPS có camera để thiết lập.') + '</div></div></div>'
+      + '<div class="gs-sub">' + (faceOn ? (cloudUser ? 'Tự nhận diện &amp; đồng bộ riêng qua tài khoản Google.' : 'Liên kết Google để dùng Face ID này trên thiết bị khác.') : camOk ? 'Quét khuôn mặt bằng camera, không cần máy hỗ trợ Face ID.' : 'Mở bằng link web HTTPS có camera để thiết lập.') + '</div></div></div>'
       + (faceOn
         ? '<div class="bio-acts"><button type="button" class="bio-en-btn" id="bioEnBtn">Quét lại</button><button type="button" class="gs-btn-w" id="bioDisBtn">Tắt</button></div>'
         : '<button type="button" class="bio-en-btn" id="bioEnBtn"' + (!camOk?' disabled':'') + '>Thiết lập</button>')
@@ -1315,7 +1347,12 @@
     if (bioDis) bioDis.onclick = ()=>{
       faceClear();
       faceOn = false;
-      showToast('Đã tắt nhận diện khuôn mặt trong app.');
+      if (cloudUser && cloudBridge && cloudBridge.disableFace) {
+        cloudBridge.disableFace();
+        showToast('Đã tắt Face ID trên tài khoản Google.');
+      } else {
+        showToast('Đã tắt nhận diện khuôn mặt trong app.');
+      }
       renderStats();
     };
     const bn = document.getElementById('stNotif');
@@ -1939,9 +1976,24 @@
     renderDi();
   }
 
+  let autoScanDone = false;
   window.__TT27__ = {
     START_DATE,
     getState: () => state,
+    getFaceData: faceGetData,
+    flattenDescs,
+    unflattenDescs,
+    saveFace: faceSave,
+    clearFace: faceClear,
+    onFaceSynced: (enrolled, triggerScan) => {
+      faceOn = Boolean(enrolled);
+      renderPin();
+      if (statsOpen) renderStats();
+      if (triggerScan && faceOn && !unlocked && !autoScanDone && !camActive && camSupported()) {
+        autoScanDone = true;
+        setTimeout(() => startFaceScan(true), 220);
+      }
+    },
     applyCloudState: (next) => {
       state = next;
       state.reminderTimes = normRT(state.reminderTimes);
@@ -1963,6 +2015,7 @@
   render();
   renderDi();
   if (faceIsEnrolled() && camSupported()) {
+    autoScanDone = true;
     setTimeout(() => startFaceScan(true), 260);
   }
   setInterval(checkReminders, 20000);
@@ -1987,15 +2040,91 @@
     const db = fs.getFirestore(app, cfg.firestoreDatabaseId);
     const provider = new fa.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, syncedUid = null;
+    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, unsubFace = null, syncedUid = null;
     const emit = () => api.setCloudMeta(curUser, busy, syncing);
+    const isoOk = (r) => (typeof r === 'string' && r.trim().length >= 10 && r.trim().length <= 40 && !isNaN(Date.parse(r.trim()))) ? r.trim() : new Date().toISOString().slice(0, 40);
+    const isoMs = (r) => { const m = typeof r === 'string' ? Date.parse(r) : NaN; return isFinite(m) ? m : 0; };
     const errInfo = (error, op, path) => {
       const info = { error: error && error.message ? error.message : String(error), operationType: op, path, authInfo: { userId: auth.currentUser && auth.currentUser.uid, email: auth.currentUser && auth.currentUser.email, emailVerified: auth.currentUser && auth.currentUser.emailVerified } };
       console.error('Firestore Error:', JSON.stringify(info));
       const msg = (info.error || '').toLowerCase();
       api.toast(msg.includes('quota exceeded') ? 'Hết hạn mức đồng bộ hôm nay.' : 'Chưa đồng bộ được đám mây, vẫn lưu trên máy.');
     };
-    const cleanup = () => { if (unsubRec) { unsubRec(); unsubRec = null; } if (unsubProf) { unsubProf(); unsubProf = null; } };
+    const cleanup = () => {
+      if (unsubRec) { unsubRec(); unsubRec = null; }
+      if (unsubProf) { unsubProf(); unsubProf = null; }
+      if (unsubFace) { unsubFace(); unsubFace = null; }
+    };
+    const pushFaceCloud = async (uid, descs, clientUpdatedAt) => {
+      const values = api.flattenDescs(descs);
+      const sampleCount = Math.floor(values.length / 128);
+      if (sampleCount < 1 || sampleCount > 5 || values.length !== sampleCount * 128) return false;
+      const st = api.getState(), pRef = fs.doc(db, 'users', uid), fRef = fs.doc(db, 'users', uid, 'security', 'faceid');
+      const [ps, fSnap] = await Promise.all([fs.getDoc(pRef), fs.getDoc(fRef)]);
+      const batch = fs.writeBatch(db);
+      if (!ps.exists()) batch.set(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: st.soundEnabled !== false, reminderTimes: api.normRT(st.reminderTimes), createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+      const ts = isoOk(clientUpdatedAt);
+      if (!fSnap.exists()) {
+        batch.set(fRef, { ownerId: uid, version: 1, enabled: true, sampleCount, values, clientUpdatedAt: ts, createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+      } else {
+        batch.update(fRef, { enabled: true, sampleCount, values, clientUpdatedAt: ts, updatedAt: fs.serverTimestamp() });
+      }
+      await batch.commit();
+      return true;
+    };
+    const disableFaceCloud = async (uid) => {
+      const st = api.getState(), pRef = fs.doc(db, 'users', uid), fRef = fs.doc(db, 'users', uid, 'security', 'faceid');
+      const [ps, fSnap] = await Promise.all([fs.getDoc(pRef), fs.getDoc(fRef)]);
+      if (!fSnap.exists()) return;
+      const batch = fs.writeBatch(db);
+      if (!ps.exists()) batch.set(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: st.soundEnabled !== false, reminderTimes: api.normRT(st.reminderTimes), createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
+      batch.update(fRef, { enabled: false, sampleCount: 0, values: [], clientUpdatedAt: new Date().toISOString().slice(0, 40), updatedAt: fs.serverTimestamp() });
+      await batch.commit();
+    };
+    const syncFaceCloud = async (uid) => {
+      const fRef = fs.doc(db, 'users', uid, 'security', 'faceid');
+      const localFace = api.getFaceData();
+      const localMs = isoMs(localFace && localFace.createdAt);
+      const snap = await fs.getDoc(fRef);
+      if (!snap.exists()) {
+        if (localFace) {
+          const ok = await pushFaceCloud(uid, localFace.descriptors, isoOk(localFace.createdAt));
+          return { enrolled: true, outcome: ok ? 'uploaded' : 'unchanged' };
+        }
+        return { enrolled: false, outcome: 'unchanged' };
+      }
+      const d = snap.data();
+      const cloudTime = isoOk(d.clientUpdatedAt);
+      const cloudMs = isoMs(cloudTime);
+      if (d.enabled === true) {
+        const descs = api.unflattenDescs(d.values, d.sampleCount);
+        if (descs.length > 0) {
+          if (!localFace || cloudMs > localMs) {
+            api.saveFace(descs, cloudTime);
+            return { enrolled: true, outcome: 'pulled' };
+          }
+          if (localMs > cloudMs) {
+            await pushFaceCloud(uid, localFace.descriptors, isoOk(localFace.createdAt));
+            return { enrolled: true, outcome: 'uploaded' };
+          }
+          return { enrolled: true, outcome: 'unchanged' };
+        }
+        if (localFace) {
+          await pushFaceCloud(uid, localFace.descriptors, isoOk(localFace.createdAt));
+          return { enrolled: true, outcome: 'uploaded' };
+        }
+        return { enrolled: false, outcome: 'unchanged' };
+      }
+      if (localFace && localMs > cloudMs) {
+        await pushFaceCloud(uid, localFace.descriptors, isoOk(localFace.createdAt));
+        return { enrolled: true, outcome: 'uploaded' };
+      }
+      if (localFace) {
+        api.clearFace();
+        return { enrolled: false, outcome: 'disabled' };
+      }
+      return { enrolled: false, outcome: 'unchanged' };
+    };
     const syncUser = async (user) => {
       const uid = user.uid;
       if (syncedUid === uid) return;
@@ -2035,7 +2164,16 @@
         });
         if (dirty) await batch.commit();
         api.applyCloudState(Object.assign({}, local, { records: merged, soundEnabled, reminderTimes }));
-        if (upCount > 0) api.toast('Đã đồng bộ ' + upCount + ' ngày lên Google!');
+        try {
+          const faceRes = await syncFaceCloud(uid);
+          api.onFaceSynced(faceRes.enrolled, faceRes.outcome === 'pulled');
+          if (faceRes.outcome === 'pulled') api.toast('Đã tải Face ID từ tài khoản Google!');
+          else if (faceRes.outcome === 'uploaded' && upCount === 0) api.toast('Đã sao lưu Face ID lên tài khoản Google!');
+          else if (upCount > 0) api.toast('Đã đồng bộ ' + upCount + ' ngày lên Google!');
+        } catch (fe) {
+          errInfo(fe, 'write', 'users/' + uid + '/security/faceid');
+          if (upCount > 0) api.toast('Đã đồng bộ ' + upCount + ' ngày lên Google!');
+        }
         cleanup();
         unsubRec = fs.onSnapshot(
           fs.query(fs.collection(db, 'users', uid, 'records'), fs.where('ownerId', '==', uid), fs.limit(400)),
@@ -2064,6 +2202,27 @@
           const same = st.reminderTimes.length === rt.length && st.reminderTimes.every((t, i) => t === rt[i]);
           if (!same || st.soundEnabled !== se) api.applyCloudState(Object.assign({}, st, { reminderTimes: rt, soundEnabled: se }));
         }, (e) => errInfo(e, 'get', 'users/' + uid));
+        const fRefSub = fs.doc(db, 'users', uid, 'security', 'faceid');
+        unsubFace = fs.onSnapshot(fRefSub, (snap) => {
+          if (!snap.exists()) return;
+          const d = snap.data();
+          const cloudTime = isoOk(d.clientUpdatedAt);
+          const cloudMs = isoMs(cloudTime);
+          const localFace = api.getFaceData();
+          const localMs = isoMs(localFace && localFace.createdAt);
+          if (d.enabled === true) {
+            const descs = api.unflattenDescs(d.values, d.sampleCount);
+            if (descs.length > 0 && (!localFace || cloudMs > localMs)) {
+              api.saveFace(descs, cloudTime);
+              api.onFaceSynced(true, true);
+              api.toast('Đã đồng bộ Face ID từ thiết bị khác!');
+            }
+          } else if (d.enabled === false && localFace && cloudMs >= localMs) {
+            api.clearFace();
+            api.onFaceSynced(false, false);
+            api.toast('Face ID đã được tắt trên thiết bị khác.');
+          }
+        }, (e) => errInfo(e, 'get', 'users/' + uid + '/security/faceid'));
       } catch (e) {
         syncedUid = null;
         errInfo(e, 'write', 'users/' + uid);
@@ -2112,6 +2271,16 @@
           if (!ps.exists()) await fs.setDoc(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: soundEnabled !== false, reminderTimes: rt, createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
           else await fs.updateDoc(pRef, { soundEnabled: soundEnabled !== false, reminderTimes: rt, updatedAt: fs.serverTimestamp() });
         } catch (e) { errInfo(e, 'update', 'users/' + uid); }
+      },
+      pushFace: async (descs, clientUpdatedAt) => {
+        if (!curUser) return;
+        try { await pushFaceCloud(curUser.uid, descs, clientUpdatedAt); }
+        catch (e) { errInfo(e, 'write', 'users/' + curUser.uid + '/security/faceid'); }
+      },
+      disableFace: async () => {
+        if (!curUser) return;
+        try { await disableFaceCloud(curUser.uid); }
+        catch (e) { errInfo(e, 'update', 'users/' + curUser.uid + '/security/faceid'); }
       }
     });
     fa.onAuthStateChanged(auth, (u) => {
