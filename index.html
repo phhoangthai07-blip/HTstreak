@@ -147,6 +147,46 @@
   .pk:hover { background: #F0F9FF; }
   .pk:active, .pk.press { transform: translateY(4px) scale(0.95); box-shadow: 0 1px 0 var(--ink); background: #E0F2FE; }
   .pk-rip { position: absolute; width: 48px; height: 48px; border-radius: 99px; background: rgba(28,176,246,0.3); animation: ripple 420ms ease forwards; pointer-events: none; }
+  .pin-ov { padding-top: 76px; }
+  .pin-card { padding: 24px 32px 26px; }
+  .pin-dots { margin: 16px 0; }
+  .pad { gap: 12px; }
+  .pk { height: 54px; }
+  .di {
+    position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    width: 122px; height: 34px; border-radius: 999px; background: #000; z-index: 60;
+    box-shadow: 0 8px 20px -6px rgba(0,0,0,0.35), inset 0 0 0 1px rgba(255,255,255,0.08);
+    transition: width 440ms cubic-bezier(0.32,1.26,0.44,1), height 440ms cubic-bezier(0.32,1.26,0.44,1), border-radius 440ms cubic-bezier(0.32,1.26,0.44,1), transform 420ms cubic-bezier(0.32,1.26,0.44,1), box-shadow 360ms ease;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .di.exp { width: 138px; height: 138px; border-radius: 38px; transform: translateX(-50%) translateY(6px); box-shadow: 0 26px 56px -12px rgba(0,0,0,0.56), inset 0 0 0 1px rgba(255,255,255,0.09); }
+  .di-lens { position: absolute; right: 12px; top: 11px; width: 12px; height: 12px; border-radius: 999px; background: radial-gradient(circle at 38% 35%, #2b4c8c 0%, #0b1630 52%, #02040a 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08); pointer-events: none; }
+  .di-sens { position: absolute; left: 16px; top: 14px; width: 6px; height: 6px; border-radius: 999px; background: #141923; transition: opacity 220ms ease; pointer-events: none; }
+  .di.exp .di-sens { opacity: 0; }
+  @keyframes fidA { 0%{transform:rotateZ(0) rotateX(62deg) rotateY(14deg) scale(1);} 50%{transform:rotateZ(180deg) rotateX(48deg) rotateY(-22deg) scale(1.06);} 100%{transform:rotateZ(360deg) rotateX(62deg) rotateY(14deg) scale(1);} }
+  @keyframes fidB { 0%{transform:rotateZ(45deg) rotateX(68deg) rotateY(-24deg) scale(0.96);} 50%{transform:rotateZ(225deg) rotateX(52deg) rotateY(28deg) scale(1.08);} 100%{transform:rotateZ(405deg) rotateX(68deg) rotateY(-24deg) scale(0.96);} }
+  @keyframes fidC { 0%{transform:rotateZ(-35deg) rotateX(56deg) rotateY(32deg) scale(1.04);} 50%{transform:rotateZ(145deg) rotateX(70deg) rotateY(-18deg) scale(0.92);} 100%{transform:rotateZ(325deg) rotateX(56deg) rotateY(32deg) scale(1.04);} }
+  @keyframes fidHalo { 0%,100%{transform:scale(0.88);opacity:0.48;} 50%{transform:scale(1.08);opacity:0.85;} }
+  @keyframes fidVIn { 0%{transform:scale(0.35);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+  @keyframes fidFPop { 0%{transform:scale(0.45) rotate(-14deg);opacity:0;} 58%{transform:scale(1.12) rotate(3deg);opacity:1;} 80%{transform:scale(0.96) rotate(-1deg);opacity:1;} 100%{transform:scale(1) rotate(0);opacity:1;} }
+  @keyframes fidSm { 0%{stroke-dashoffset:36;opacity:0.3;} 100%{stroke-dashoffset:0;opacity:1;} }
+  .fid-st { position: relative; width: 78px; height: 78px; display: flex; align-items: center; justify-content: center; perspective: 360px; }
+  .fid-hl { position: absolute; inset: -6px; border-radius: 999px; background: radial-gradient(circle, rgba(46,232,109,0.32) 0%, rgba(46,232,109,0.08) 48%, transparent 72%); animation: fidHalo 1.15s ease-in-out infinite; pointer-events: none; }
+  .fid-vx { position: relative; width: 72px; height: 72px; transform-style: preserve-3d; animation: fidVIn 320ms cubic-bezier(0.32,1.24,0.44,1) forwards; }
+  .fid-ob { position: absolute; inset: 0; border-radius: 999px; border: 2.6px solid rgba(52,235,119,0.88); box-shadow: 0 0 12px rgba(46,232,109,0.55), inset 0 0 8px rgba(46,232,109,0.35); }
+  .fid-o1 { animation: fidA 1.55s linear infinite; border-color: rgba(88,255,146,0.95); }
+  .fid-o2 { animation: fidB 1.85s linear infinite; border-color: rgba(34,211,102,0.82); border-width: 2px; }
+  .fid-o3 { animation: fidC 1.35s linear infinite reverse; border-color: rgba(110,255,160,0.7); border-width: 1.8px; }
+  .fid-o4 { animation: fidA 2.1s linear infinite reverse; border-color: rgba(16,185,129,0.72); border-width: 2.2px; }
+  .fid-o5 { animation: fidB 1.45s linear infinite; border-color: rgba(134,255,178,0.65); border-width: 1.6px; }
+  .fid-o6 { animation: fidC 2.25s linear infinite; border-color: rgba(46,232,109,0.9); border-width: 2.4px; }
+  .fid-fw { display: flex; align-items: center; justify-content: center; animation: fidFPop 460ms cubic-bezier(0.32,1.35,0.44,1) forwards; filter: drop-shadow(0 0 14px rgba(46,232,109,0.55)); }
+  .fid-sm { stroke-dasharray: 36; stroke-dashoffset: 36; animation: fidSm 340ms cubic-bezier(0.22,1,0.36,1) 120ms forwards; }
+  .fid-btn { margin-top: 14px; width: 100%; height: 48px; border-radius: 16px; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); background: #111827; color: #fff; font-family: var(--font-display); font-size: 17px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform 110ms cubic-bezier(0.34,1.56,0.64,1), box-shadow 110ms ease, background 140ms ease; }
+  .fid-btn:hover { background: #000; transform: translateY(-1px); box-shadow: 0 6px 0 var(--ink); }
+  .fid-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+  .fid-btn:disabled { opacity: 0.72; cursor: default; }
+  .fid-msg { margin-top: 10px; font-size: 11.5px; font-weight: 700; color: #E11D48; line-height: 1.38; }
 
   /* Stats Modal */
   .modal-bg { position: fixed; inset: 0; z-index: 48; background: rgba(24,34,48,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(2px); }
@@ -185,14 +225,18 @@
   .rt-add:hover { border-color: var(--ink); color: var(--ink); }
   .m-btn { border: 2.5px solid var(--ink); box-shadow: 0 4px 0 var(--ink); background: #1CB0F6; color: #fff; border-radius: 12px; padding: 6px 12px; font-weight: 800; font-size: 12px; cursor: pointer; white-space: nowrap; }
   .gs-card { margin-top: 14px; border-radius: 18px; border: 2.5px solid var(--ink); background: #F8FAFC; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; }
+  .gs-card.bio { margin-top: 10px; background: #fff; }
   .gs-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .gs-av { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); object-fit: cover; flex-shrink: 0; background: #fff; }
   .gs-av-fb { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); background: #1CB0F6; color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .gs-av-g { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); background: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .bio-av { width: 36px; height: 36px; border-radius: 99px; border: 2px solid var(--ink); background: #111827; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
   .gs-name { font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .gs-sub { font-size: 10.5px; font-weight: 600; color: #64748B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gs-sub { font-size: 10.5px; font-weight: 600; color: #64748B; line-height: 1.25; }
   .gs-btn-w { border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #fff; color: var(--ink); border-radius: 12px; padding: 6px 10px; font-weight: 800; font-size: 11px; cursor: pointer; white-space: nowrap; }
-  .gs-btn-w:disabled, .m-btn:disabled { opacity: 0.6; cursor: default; }
+  .bio-en-btn { border: 2.5px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #111827; color: #fff; border-radius: 12px; padding: 6px 11px; font-weight: 800; font-size: 11px; cursor: pointer; white-space: nowrap; }
+  .bio-en-btn:hover { background: #000; }
+  .gs-btn-w:disabled, .m-btn:disabled, .bio-en-btn:disabled { opacity: 0.55; cursor: default; }
   .q-card { margin-top: 16px; border-radius: 18px; border: 3px solid var(--ink); background: #FFF8DC; box-shadow: 0 5px 0 var(--ink); padding: 12px 14px; text-align: center; }
   .q-top { margin-bottom: 16px; margin-top: 0; text-align: left; display: flex; gap: 10px; align-items: flex-start; animation: popIn 280ms cubic-bezier(0.34,1.56,0.64,1); }
   .q-txt { font-size: 13.5px; font-weight: 700; color: var(--ink); line-height: 1.38; }
@@ -206,7 +250,7 @@
   .bdg { border-radius: 14px; border: 2px solid #CBD5E1; background: #F8FAFC; opacity: 0.55; padding: 8px 4px; text-align: center; }
   .bdg.on { border-color: var(--ink); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
 
-  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); animation: popIn 260ms ease; white-space: nowrap; }
+  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); animation: popIn 260ms ease; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
 
   /* Streak Up Overlay */
   .su-ov { position: fixed; inset: 0; z-index: 55; background: #FFFDF7; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 36px 24px; overflow: hidden; user-select: none; }
@@ -309,7 +353,7 @@
     const valid = Array.from(new Set(raw.filter(v => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())).map(v => v.trim()))).sort();
     return valid.length ? valid.slice(0, 6) : DEFAULT_RT.slice();
   }
-  const EMBEDDED = {"version":2,"startDate":"2027-01-01","records":{"2027-01-01":{"completed":true,"completedAt":"2026-12-31T17:16:55.853Z"}},"soundEnabled":true,"reminderTimes":["08:00","21:00","22:00"],"notifiedSlots":{}};
+  const EMBEDDED = {"version":2,"startDate":"2027-01-01","records":{"2027-01-01":{"completed":true,"completedAt":"2026-12-31T17:16:55.853Z"},"2027-01-02":{"completed":true,"completedAt":"2027-01-02T06:35:53.508Z"}},"soundEnabled":true,"reminderTimes":["08:45","11:31","18:00","21:00","22:00"],"notifiedSlots":{}};
   const WEEKDAYS_SHORT = ['CN','T2','T3','T4','T5','T6','T7'];
   const QUOTES = [{"text":"Kỷ luật là cầu nối giữa mục tiêu và thành tựu.","author":"Jim Rohn"},{"text":"Tôi không sợ người luyện 10.000 cú đá một lần, tôi sợ người luyện một cú đá 10.000 lần.","author":"Lý Tiểu Long"},{"text":"Hãy chịu đựng bây giờ và sống phần đời còn lại như một nhà vô địch.","author":"Muhammad Ali"},{"text":"Tất cả những gì chúng ta làm hôm nay sẽ tạo nên con người chúng ta ngày mai.","author":"Marcus Aurelius"},{"text":"Không có thang máy nào dẫn đến thành công. Bạn phải đi từng bậc thang.","author":"Zig Ziglar"},{"text":"Tôi ghét từng phút tập luyện, nhưng tôi tự nhủ: Đừng bỏ cuộc!","author":"Muhammad Ali"},{"text":"Sự xuất sắc không phải là hành động đơn lẻ, mà là thói quen.","author":"Will Durant"},{"text":"Tài năng mà không chăm chỉ thì chẳng là gì cả.","author":"Cristiano Ronaldo"},{"text":"Mọi thứ luôn có vẻ bất khả thi cho đến khi nó được hoàn thành.","author":"Nelson Mandela"},{"text":"Ngày tốt nhất để bắt đầu là hôm qua. Ngày tốt thứ hai là hôm nay.","author":"Tục ngữ Trung Hoa"},{"text":"Đừng dừng lại khi bạn mệt. Hãy dừng lại khi bạn hoàn thành.","author":"David Goggins"},{"text":"Hành trình ngàn dặm bắt đầu từ một bước chân.","author":"Lão Tử"},{"text":"Chiến thắng chính mình là chiến thắng hiển hách nhất.","author":"Plato"},{"text":"Chúng ta là những gì chúng ta làm lặp đi lặp lại mỗi ngày.","author":"Aristotle"},{"text":"Đau đớn chỉ là tạm thời, bỏ cuộc sẽ kéo dài mãi mãi.","author":"Lance Armstrong"},{"text":"Sức mạnh không đến từ thể chất, mà đến từ ý chí bất khuất.","author":"Mahatma Gandhi"},{"text":"Mỗi sáng bạn có hai lựa chọn: ngủ tiếp với giấc mơ hoặc thức dậy để thực hiện nó.","author":"Carmelo Anthony"},{"text":"Nếu bạn không tìm ra cách rèn luyện mỗi ngày, bạn sẽ sớm tìm ra lý do để bỏ cuộc.","author":"Dwayne Johnson"},{"text":"Bí quyết để tiến về phía trước là bắt đầu ngay.","author":"Mark Twain"},{"text":"Người không mắc sai lầm là người chưa bao giờ thử điều mới.","author":"Albert Einstein"},{"text":"Sự kiên trì đánh bại tài năng khi tài năng lười biếng.","author":"Tim Notke"},{"text":"Hãy làm việc trong thầm lặng và để thành công của bạn lên tiếng.","author":"Frank Ocean"},{"text":"Tôi có thể chấp nhận thất bại, nhưng tôi không thể chấp nhận việc không cố gắng.","author":"Michael Jordan"},{"text":"Trở ngại chính là con đường.","author":"Marcus Aurelius"},{"text":"Không bao giờ là quá muộn để trở thành người mà bạn đáng lẽ có thể trở thành.","author":"George Eliot"},{"text":"Tự do đích thực là khi bạn làm chủ được chính bản thân mình.","author":"Epictetus"},{"text":"Thất bại đơn giản là cơ hội để bắt đầu lại một cách thông minh hơn.","author":"Henry Ford"},{"text":"Kẻ mạnh nhất không phải kẻ không bao giờ gục ngã, mà là kẻ luôn biết đứng dậy.","author":"Khổng Tử"},{"text":"Càng đổ nhiều mồ hôi trên sân tập, càng ít chảy máu trên chiến trường.","author":"Norman Schwarzkopf"},{"text":"Đừng đếm ngày tháng, hãy khiến từng ngày trở nên đáng giá.","author":"Muhammad Ali"},{"text":"Thành công là tổng hòa của những nỗ lực nhỏ được lặp lại ngày qua ngày.","author":"Robert Collier"},{"text":"Tương lai thuộc về những ai tin vào vẻ đẹp của ước mơ mình.","author":"Eleanor Roosevelt"},{"text":"Đừng chờ đợi cơ hội hoàn hảo. Hãy nắm lấy khoảnh khắc và làm cho nó hoàn hảo.","author":"George Bernard Shaw"},{"text":"Một năm nữa bạn sẽ ước rằng giá như mình đã bắt đầu từ hôm nay.","author":"Karen Lamb"},{"text":"Hãy ám ảnh với việc trở nên tốt hơn phiên bản của chính mình ngày hôm qua.","author":"Kobe Bryant"},{"text":"Cách duy nhất để làm việc tuyệt vời là yêu những gì bạn làm.","author":"Steve Jobs"},{"text":"Kiên nhẫn, bền bỉ và mồ hôi là công thức bất bại của thành công.","author":"Napoleon Hill"},{"text":"Bạn không cần phải giỏi mới bắt đầu, nhưng bạn phải bắt đầu để trở nên giỏi.","author":"Zig Ziglar"},{"text":"Dù đi chậm đến đâu, miễn là bạn không dừng lại.","author":"Khổng Tử"},{"text":"Nếu nó không thử thách bạn, nó sẽ không thay đổi bạn.","author":"Fred DeVito"},{"text":"Tinh thần mạnh mẽ sẽ kéo cơ thể đi tiếp khi đôi chân muốn dừng lại.","author":"Arnold Schwarzenegger"},{"text":"Thời gian và sự kỷ luật sẽ biến điều bình thường thành phi thường.","author":"Seneca"}];
   const RANKS = [
@@ -361,6 +405,7 @@
   let unlocked = false;
   let pinBuf = '';
   let pinState = 'idle';
+  let fidPhase = 'idle';
   let statsOpen = false;
   let showQuoteCard = false;
   let remBanner = '';
@@ -370,7 +415,119 @@
   let cloudBusy = false;
   let cloudSyncing = false;
   let cloudBridge = null;
+  const BIO_CRED_KEY = 'tt27_bio_cred_v1';
+  const BIO_USER_KEY = 'tt27_bio_user_v1';
+  function b64uEnc(bytes){
+    let bin = '';
+    for (let i=0; i<bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64uDec(str){
+    const pad = str.replace(/-/g, '+').replace(/_/g, '/');
+    const padLen = (4 - (pad.length % 4)) % 4;
+    const bin = atob(pad + '='.repeat(padLen));
+    const buf = new ArrayBuffer(bin.length);
+    const out = new Uint8Array(buf);
+    for (let i=0; i<bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function bioGetMeta(){
+    try {
+      const raw = localStorage.getItem(BIO_CRED_KEY);
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      if (p && typeof p.credentialId === 'string' && p.credentialId.length > 0 && p.host === location.hostname) return p;
+    } catch(e){}
+    return null;
+  }
+  function bioRegistered(){ return bioGetMeta() !== null; }
+  function bioClear(){ try { localStorage.removeItem(BIO_CRED_KEY); } catch(e){} }
+  function bioUserId(){
+    try {
+      const ex = localStorage.getItem(BIO_USER_KEY);
+      if (ex) return b64uDec(ex);
+    } catch(e){}
+    const id = new Uint8Array(new ArrayBuffer(16));
+    crypto.getRandomValues(id);
+    try { localStorage.setItem(BIO_USER_KEY, b64uEnc(id)); } catch(e){}
+    return id;
+  }
+  async function bioSupported(){
+    if (!window.isSecureContext) return false;
+    if (typeof PublicKeyCredential === 'undefined') return false;
+    if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function') return false;
+    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch(e){ return false; }
+  }
+  function bioMapErr(err, mode){
+    const name = (err && err.name) ? String(err.name) : '';
+    const msg = (err && err.message) ? String(err.message).toLowerCase() : '';
+    if (name === 'SecurityError' || msg.includes('permissions policy') || msg.includes('publickey-credentials')) {
+      return { ok: false, errorMessage: 'Khung xem trước đang chặn Face ID. Hãy mở trực tiếp link web (GitHub Pages) để dùng Face ID thật.' };
+    }
+    if (name === 'NotAllowedError' || name === 'AbortError') {
+      return { ok: false, cancelled: true, errorMessage: mode === 'register' ? 'Bạn đã hủy bật Face ID hoặc trình duyệt không cho phép.' : 'Xác thực Face ID đã hủy hoặc chưa nhận diện được.' };
+    }
+    if (name === 'NotSupportedError') {
+      return { ok: false, errorMessage: 'Thiết bị hoặc trình duyệt này chưa hỗ trợ Face ID / Touch ID.' };
+    }
+    return { ok: false, errorMessage: mode === 'register' ? 'Không thể đăng ký Face ID trên thiết bị này.' : 'Xác thực Face ID thất bại, vui lòng thử lại hoặc nhập PIN.' };
+  }
+  async function bioRegister(){
+    const sup = await bioSupported();
+    if (!sup) return { ok: false, errorMessage: 'Thiết bị chưa hỗ trợ Face ID / Touch ID / Windows Hello (hoặc chưa mở qua HTTPS).' };
+    try {
+      const challenge = new Uint8Array(new ArrayBuffer(32));
+      crypto.getRandomValues(challenge);
+      const cred = await navigator.credentials.create({
+        publicKey: {
+          challenge,
+          rp: { name: 'Thử Thách 2027', id: location.hostname },
+          user: { id: bioUserId(), name: 'thu-thach-2027', displayName: 'Thử Thách 2027' },
+          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000,
+          attestation: 'none'
+        }
+      });
+      if (!cred || !cred.rawId) return { ok: false, errorMessage: 'Chưa tạo được khóa sinh trắc học trên thiết bị.' };
+      localStorage.setItem(BIO_CRED_KEY, JSON.stringify({ credentialId: b64uEnc(new Uint8Array(cred.rawId)), createdAt: new Date().toISOString(), host: location.hostname }));
+      return { ok: true };
+    } catch(e) { return bioMapErr(e, 'register'); }
+  }
+  async function bioVerify(){
+    const meta = bioGetMeta();
+    if (!meta) return { ok: false, errorMessage: 'Chưa bật Face ID. Hãy nhập PIN 8888 rồi vào Thống kê để bật Face ID.' };
+    const sup = await bioSupported();
+    if (!sup) return { ok: false, errorMessage: 'Thiết bị hoặc trình duyệt này chưa hỗ trợ xác thực sinh trắc học.' };
+    try {
+      const challenge = new Uint8Array(new ArrayBuffer(32));
+      crypto.getRandomValues(challenge);
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge,
+          rpId: location.hostname,
+          allowCredentials: [{ type: 'public-key', id: b64uDec(meta.credentialId), transports: ['internal'] }],
+          userVerification: 'required',
+          timeout: 60000
+        }
+      });
+      if (!assertion) return { ok: false, cancelled: true, errorMessage: 'Xác thực Face ID đã hủy.' };
+      const resp = assertion.response;
+      if (!resp || !resp.signature || resp.signature.byteLength === 0 || !resp.authenticatorData || resp.authenticatorData.byteLength === 0) {
+        return { ok: false, errorMessage: 'Chữ ký sinh trắc học không hợp lệ.' };
+      }
+      if (b64uEnc(new Uint8Array(assertion.rawId)) !== meta.credentialId) {
+        return { ok: false, errorMessage: 'Khóa Face ID không khớp với thiết bị đã đăng ký.' };
+      }
+      return { ok: true };
+    } catch(e) { return bioMapErr(e, 'verify'); }
+  }
+  let bioSup = false;
+  let bioOn = bioRegistered();
+  let bioBusy = false;
+  let bioMsg = '';
   const gIconSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>';
+  const fidMiniSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2EE86D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1.2"/><path d="M15 9.5v1.2"/><path d="M12 9.5v3.2a1 1 0 0 1-.6.9l-.6.2"/><path d="M9.4 15.8a4.2 4.2 0 0 0 5.2 0"/></svg>';
 
   function saveState(){ try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e){} }
 
@@ -397,6 +554,18 @@
         o.type='triangle'; o.frequency.setValueAtTime(f,t);
         g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(0.13,t+0.015); g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
         o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.38);
+      });
+    } catch(e){}
+  }
+  function playFidSfx(){
+    const ctx = audioCtx(); if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      [880,1318.51].forEach((f,i)=>{
+        const o=ctx.createOscillator(), g=ctx.createGain(), t=now+i*0.085;
+        o.type='sine'; o.frequency.setValueAtTime(f,t);
+        g.gain.setValueAtTime(0.001,t); g.gain.exponentialRampToValueAtTime(i===1?0.14:0.1,t+0.014); g.gain.exponentialRampToValueAtTime(0.001,t+0.34);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t+0.36);
       });
     } catch(e){}
   }
@@ -439,7 +608,7 @@
       return;
     }
     if (appEl) appEl.classList.add('locked');
-    const isOk = pinState === 'ok', isErr = pinState === 'err';
+    const isOk = pinState === 'ok', isErr = pinState === 'err', isScan = fidPhase === 'scanning', isExp = isScan || fidPhase === 'matched', isExit = fidPhase === 'exit';
     const stars = isOk ? '<span class="u-ring"></span>'
       + [[-78,-58,-35,'#FFC800'],[82,-54,42,'#58CC02'],[-92,14,-55,'#1CB0F6'],[94,18,60,'#FF4B4B'],[-42,-86,25,'#FF9600'],[46,-84,-28,'#FFD83D']].map(s=>'<svg viewBox="0 0 24 24" class="u-star" style="--dx:'+s[0]+'px;--dy:'+s[1]+'px;--rot:'+s[2]+'deg;"><path d="M12 2 L14.8 8.8 L22 9.4 L16.5 14 L18.2 21 L12 17.2 L5.8 21 L7.5 14 L2 9.4 L9.2 8.8 Z" fill="'+s[3]+'" stroke="#182230" stroke-width="2" stroke-linejoin="round"/></svg>').join('') : '';
     const face = isOk
@@ -447,23 +616,46 @@
       : isErr
       ? '<path d="M40 68 L48 76 M48 68 L40 76 M62 68 L70 76 M70 68 L62 76" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M45 86 Q55 79 65 86" stroke="#182230" stroke-width="4" stroke-linecap="round"/>'
       : '<circle cx="44" cy="70" r="4.2" fill="#182230"/><circle cx="66" cy="70" r="4.2" fill="#182230"/><circle cx="55" cy="80" r="4.5" fill="#182230"/><path d="M55 82 V90" stroke="#182230" stroke-width="4" stroke-linecap="round"/>';
+    const diInner = isScan
+      ? '<div class="fid-st"><span class="fid-hl"></span><div class="fid-vx"><span class="fid-ob fid-o1"></span><span class="fid-ob fid-o2"></span><span class="fid-ob fid-o3"></span><span class="fid-ob fid-o4"></span><span class="fid-ob fid-o5"></span><span class="fid-ob fid-o6"></span></div></div>'
+      : fidPhase === 'matched'
+      ? '<div class="fid-st"><span class="fid-hl"></span><div class="fid-fw"><svg viewBox="0 0 76 76" width="68" height="68" fill="none"><circle cx="38" cy="38" r="29" stroke="#2EE86D" stroke-width="4.6"/><path d="M27 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M49 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M38.5 29V41.5C38.5 43.2 37.2 44.5 35.4 44.5H34.2" stroke="#2EE86D" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.5 49.5C31.2 54.4 44.8 54.4 48.5 49.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round" class="fid-sm"/></svg></div></div>'
+      : '';
+    const fidBtnIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2EE86D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1.2"/><path d="M15 9.5v1.2"/><path d="M12 9.5v3.2a1 1 0 0 1-.6.9l-.6.2"/><path d="M9.4 15.8a4.2 4.2 0 0 0 5.2 0"/></svg>';
     const keys = ['1','2','3','4','5','6','7','8','9','C','0','DEL'];
-    root.className = 'pin-ov' + (isOk ? ' exit' : '');
-    root.innerHTML = '<div class="pin-card">'
-      + '<div class="lock-box">' + stars + '<svg viewBox="0 0 110 110" width="80" height="80" fill="none" style="overflow:visible;">'
+    root.className = 'pin-ov' + (isExit ? ' exit' : '');
+    let diEl = document.getElementById('diEl');
+    if (!diEl) {
+      diEl = document.createElement('div');
+      diEl.id = 'diEl';
+      diEl.className = 'di';
+      root.appendChild(diEl);
+    }
+    diEl.className = 'di' + (isExp ? ' exp' : '');
+    diEl.innerHTML = '<span class="di-sens"></span><span class="di-lens"></span>' + diInner;
+    let cardEl = document.getElementById('pinCardEl');
+    if (!cardEl) {
+      cardEl = document.createElement('div');
+      cardEl.id = 'pinCardEl';
+      cardEl.className = 'pin-card';
+      root.appendChild(cardEl);
+    }
+    cardEl.innerHTML = '<div class="lock-box">' + stars + '<svg viewBox="0 0 110 110" width="80" height="80" fill="none" style="overflow:visible;">'
       + '<path d="M34 52 V34 C34 19 43 12 55 12 C67 12 76 19 76 34 V52" stroke="#182230" stroke-width="15" stroke-linecap="round" class="'+(isOk?'shackle-open':'')+'"/>'
       + '<path d="M34 52 V34 C34 19 43 12 55 12 C67 12 76 19 76 34 V52" stroke="'+(isOk?'#58CC02':'#E2E8F0')+'" stroke-width="7.5" stroke-linecap="round" class="'+(isOk?'shackle-open':'')+'"/>'
       + '<rect x="20" y="48" width="70" height="52" rx="16" fill="'+(isOk?'#58CC02':isErr?'#FF4B4B':'#FFC800')+'" stroke="#182230" stroke-width="5"/>'
       + '<path d="M30 60 C30 56 34 55 38 55 H50" stroke="#fff" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round"/>'
       + face + '</svg></div>'
-      + '<h1 class="pin-title">' + (isOk?'Mở khóa thành công!':isErr?'Sai mã PIN rồi!':'Nhập mã PIN') + '</h1>'
-      + '<p class="pin-sub">' + (isOk?'Bắt đầu ngày mới tràn năng lượng nhé!':'Thử thách 2027 · Bảo mật cá nhân') + '</p>'
+      + '<h1 class="pin-title">' + (isOk?'Mở khóa thành công!':isScan?'Đang nhận diện Face ID...':isErr?'Xác thực chưa đúng!':'Nhập mã PIN') + '</h1>'
+      + '<p class="pin-sub">' + (isOk?'Bắt đầu ngày mới tràn năng lượng nhé!':isScan?'Vui lòng nhìn vào camera / cảm biến...':'Thử thách 2027 · Bảo mật cá nhân') + '</p>'
       + '<div class="pin-dots' + (isErr?' shake':'') + '">'
       + [0,1,2,3].map(i=>'<div class="p-dot ' + (isOk?'ok':isErr?'err':i<pinBuf.length?'on':'') + '"></div>').join('')
       + '</div><div class="pad">'
       + keys.map(k=>'<button class="pk' + ((k==='C'||k==='DEL')?' muted':'') + '" data-pk="' + k + '">' + (k==='DEL'?'⌫':k) + '</button>').join('')
-      + '</div></div>';
-    root.querySelectorAll('[data-pk]').forEach(btn=>{
+      + '</div>'
+      + '<button type="button" class="fid-btn" id="fidBtn"' + ((isScan||isOk)?' disabled':'') + '>' + fidBtnIcon + '<span>' + (isOk?'Face ID đã mở khóa':isScan?'Đang xác thực Face ID...':'Mở khóa bằng Face ID') + '</span></button>'
+      + (bioMsg ? '<p class="fid-msg">' + escHtml(bioMsg) + '</p>' : '');
+    cardEl.querySelectorAll('[data-pk]').forEach(btn=>{
       btn.addEventListener('click', ()=>{
         const k = btn.getAttribute('data-pk');
         const rip = document.createElement('span'); rip.className = 'pk-rip'; btn.appendChild(rip);
@@ -471,9 +663,56 @@
         handlePinKey(k);
       });
     });
+    const fb = document.getElementById('fidBtn');
+    if (fb) fb.onclick = ()=>{ verifyBioFlow(); };
+  }
+  function finishUnlock(isPin){
+    fidPhase = 'matched'; pinState = 'ok'; bioMsg = '';
+    if (!isPin) playFidSfx();
+    if (navigator.vibrate) try { navigator.vibrate([18,28,18]); } catch(e){}
+    renderPin();
+    setTimeout(()=>{ fidPhase = 'exit'; renderPin(); }, 720);
+    setTimeout(()=>{ unlocked = true; renderPin(); checkReminders(); }, 1140);
+  }
+  function runFid(scanMs, isPin){
+    fidPhase = 'scanning';
+    if (isPin) playUnlockSfx(); else tone('sine', 520, 760, 0.06, 0.09);
+    renderPin();
+    setTimeout(()=>finishUnlock(isPin), scanMs);
+  }
+  async function verifyBioFlow(){
+    if (pinState !== 'idle' || fidPhase !== 'idle' || unlocked) return;
+    bioMsg = '';
+    bioOn = bioRegistered();
+    if (!bioOn) {
+      tone('sawtooth', 210, 140, 0.18, 0.08);
+      bioMsg = bioSup
+        ? 'Chưa bật Face ID trên máy này. Hãy nhập PIN 8888, rồi vào Thống kê → Bật Face ID.'
+        : 'Mở trang web trực tiếp trên thiết bị có Face ID / Touch ID / Windows Hello để kích hoạt.';
+      renderPin();
+      return;
+    }
+    fidPhase = 'scanning';
+    tone('sine', 520, 760, 0.06, 0.09);
+    renderPin();
+    const startMs = Date.now();
+    const res = await bioVerify();
+    const elapsed = Date.now() - startMs;
+    if (res && res.ok) {
+      setTimeout(()=>finishUnlock(false), Math.max(0, 620 - elapsed));
+    } else {
+      fidPhase = 'idle';
+      pinState = 'err';
+      bioMsg = (res && res.errorMessage) ? res.errorMessage : 'Xác thực Face ID chưa thành công.';
+      tone('sawtooth', 210, 140, 0.18, 0.08);
+      if (navigator.vibrate) try { navigator.vibrate([40,35,40]); } catch(e){}
+      renderPin();
+      setTimeout(()=>{ pinState = 'idle'; renderPin(); }, 520);
+    }
   }
   function handlePinKey(k){
-    if (pinState !== 'idle' || unlocked) return;
+    if (pinState !== 'idle' || fidPhase !== 'idle' || unlocked) return;
+    bioMsg = '';
     tone('sine', 520, 760, 0.06, 0.09);
     if (k === 'C') { pinBuf=''; renderPin(); return; }
     if (k === 'DEL') { pinBuf=pinBuf.slice(0,-1); renderPin(); return; }
@@ -481,8 +720,7 @@
     pinBuf += k;
     if (pinBuf.length === 4) {
       if (pinBuf === APP_PIN) {
-        pinState = 'ok'; playUnlockSfx(); renderPin();
-        setTimeout(()=>{ unlocked=true; renderPin(); checkReminders(); }, 820);
+        runFid(520, true);
       } else {
         pinState = 'err'; tone('sawtooth', 210, 140, 0.18, 0.08); renderPin();
         setTimeout(()=>{ pinBuf=''; pinState='idle'; renderPin(); }, 560);
@@ -659,9 +897,17 @@
         + '<button type="button" class="gs-btn-w" id="gsOut"'+(cloudBusy?' disabled':'')+'>Đăng xuất</button></div>'
       : '<div class="gs-card"><div class="gs-left"><div class="gs-av-g">'+gIconSvg+'</div><div style="min-width:0;"><div class="gs-name">Đồng bộ với Google</div><div class="gs-sub">Giữ tiến độ trên điện thoại &amp; máy tính</div></div></div>'
         + '<button type="button" class="m-btn" id="gsIn"'+(cloudBusy?' disabled':'')+'>'+(cloudBusy?'Đang mở...':'Liên kết')+'</button></div>';
+    const bioHtml = '<div class="gs-card bio"><div class="gs-left"><div class="bio-av">' + fidMiniSvg + '</div><div style="min-width:0;">'
+      + '<div class="gs-name">' + (bioOn ? 'Face ID đã bật trên máy này' : 'Mở khóa bằng Face ID thật') + '</div>'
+      + '<div class="gs-sub">' + (bioOn ? 'Dùng Face ID / Touch ID / Windows Hello để mở khóa.' : bioSup ? 'Đăng ký vân tay hoặc khuôn mặt thật của thiết bị.' : 'Mở bằng link web HTTPS trên máy có Face ID / vân tay.') + '</div></div></div>'
+      + (bioOn
+        ? '<button type="button" class="gs-btn-w" id="bioDisBtn"' + (bioBusy?' disabled':'') + '>Tắt</button>'
+        : '<button type="button" class="bio-en-btn" id="bioEnBtn"' + ((bioBusy||!bioSup)?' disabled':'') + '>' + (bioBusy?'Đang bật...':'Bật Face ID') + '</button>')
+      + '</div>';
     root.innerHTML = '<div class="modal-card">'
       + '<div class="m-head"><div><h2 style="font-family:var(--font-display);font-size:24px;font-weight:800;">Thống kê 2027</h2><p style="font-size:12px;font-weight:600;color:#64748B;">Từ ' + fmtFull(START_DATE) + ' · Ngày thứ ' + s.dayNum + '</p></div><button class="m-close" id="stClose">✕</button></div>'
       + gsHtml
+      + bioHtml
       + '<div class="rank-box" style="background:'+rank.bg+';"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><div><div style="font-size:10.5px;font-weight:700;color:#64748B;">Danh hiệu · Cấp '+(rIdx+1)+'</div><div style="font-family:var(--font-display);font-size:20px;font-weight:800;color:'+rank.color+';">'+rank.title+'</div></div>'+(nextR?'<span style="font-size:11px;font-weight:800;color:#475569;">Còn '+(nextR.min-s.totalDays)+' ngày</span>':'')+'</div><div class="rank-bar"><div class="rank-fill" style="width:'+rPct+'%;background:'+rank.color+';"></div></div>'+(nextR?'<div style="margin-top:4px;font-size:10.5px;font-weight:700;color:#64748B;">Tiếp theo: <strong style="color:#182230;">'+nextR.title+'</strong> ('+nextR.min+' ngày)</div>':'')+'</div>'
       + '<div class="kpi-grid">'
       + '<div class="kpi" style="background:#FFF3EE;"><div class="kpi-l">Chuỗi hiện tại</div><div class="kpi-v" style="color:#FF3B30;">' + s.streak + '<span class="kpi-u">ngày</span></div></div>'
@@ -686,6 +932,27 @@
     if (gsIn) gsIn.onclick = ()=>{ if (cloudBridge) cloudBridge.signIn(); else showToast('Cần mở qua link web (https) để liên kết Google.'); };
     const gsOut = document.getElementById('gsOut');
     if (gsOut) gsOut.onclick = ()=>{ if (cloudBridge) cloudBridge.signOut(); };
+    const bioEn = document.getElementById('bioEnBtn');
+    if (bioEn) bioEn.onclick = async ()=>{
+      bioBusy = true; renderStats();
+      const res = await bioRegister();
+      bioBusy = false;
+      if (res && res.ok) {
+        bioOn = true;
+        playFidSfx();
+        showToast('Đã bật Face ID thật trên thiết bị này!');
+      } else {
+        showToast(escHtml((res && res.errorMessage) || 'Không thể bật Face ID lúc này.'));
+      }
+      renderStats();
+    };
+    const bioDis = document.getElementById('bioDisBtn');
+    if (bioDis) bioDis.onclick = ()=>{
+      bioClear();
+      bioOn = false;
+      showToast('Đã tắt Face ID trên thiết bị này.');
+      renderStats();
+    };
     const bn = document.getElementById('stNotif');
     if (bn) bn.onclick = async ()=>{
       try {
@@ -811,6 +1078,12 @@
 
   renderPin();
   render();
+  bioSupported().then((ok) => {
+    bioSup = ok;
+    bioOn = bioRegistered();
+    if (!unlocked) renderPin();
+    if (statsOpen) renderStats();
+  });
   setInterval(checkReminders, 20000);
 })();
 </script>
