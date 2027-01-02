@@ -187,6 +187,30 @@
   .fid-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
   .fid-btn:disabled { opacity: 0.72; cursor: default; }
   .fid-msg { margin-top: 10px; font-size: 11.5px; font-weight: 700; color: #E11D48; line-height: 1.38; }
+  .pin-cam-wrap { position: relative; width: 96px; height: 96px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+  .pin-cam-ring { position: absolute; inset: 0; border-radius: 999px; padding: 4px; background: #0B0F17; border: 3.5px solid #2EE86D; box-shadow: 0 0 20px rgba(46,232,109,0.45); transition: opacity 200ms ease, transform 200ms ease; }
+  .pin-cam-ring.hide { opacity: 0; transform: scale(0.75); pointer-events: none; }
+  .pin-cam-vid { width: 100%; height: 100%; border-radius: 999px; object-fit: cover; transform: scaleX(-1); background: #151B28; display: block; }
+  .fe-bg { position: fixed; inset: 0; z-index: 65; background: rgba(24,34,48,0.62); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .fe-bg.hidden { display: none; }
+  .fe-card { width: 100%; max-width: 390px; border-radius: 34px; border: 3.5px solid var(--ink); background: #0B0F17; color: #fff; padding: 24px; text-align: center; box-shadow: 0 12px 0 var(--ink), 0 24px 54px rgba(0,0,0,0.45); position: relative; animation: popIn 280ms cubic-bezier(0.34,1.56,0.64,1); }
+  .fe-x { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.1); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .fe-x:hover { background: rgba(255,255,255,0.2); }
+  .fe-tag { font-size: 11px; font-weight: 800; color: #2EE86D; letter-spacing: 0.04em; text-transform: uppercase; }
+  .fe-title { font-family: var(--font-display); font-size: 24px; font-weight: 800; margin-top: 4px; line-height: 1.15; }
+  .fe-vp { position: relative; width: 216px; height: 216px; margin: 18px auto 0; display: flex; align-items: center; justify-content: center; }
+  .fe-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+  .fe-inner { position: relative; width: 184px; height: 184px; border-radius: 999px; overflow: hidden; background: #151B28; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; }
+  .fe-vid { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: block; }
+  .fe-ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center; }
+  .fe-ov.dark { background: rgba(11,15,23,0.78); }
+  .fe-ov.blk { background: #000; }
+  .fe-ov.err { background: #151B28; }
+  .fe-hint { margin-top: 16px; font-size: 14px; font-weight: 700; min-height: 20px; }
+  .fe-sub { margin-top: 4px; font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.58); line-height: 1.35; }
+  .fe-ok { margin-top: 12px; font-size: 12px; font-weight: 800; color: #2EE86D; }
+  .fe-retry { margin-top: 14px; width: 100%; height: 44px; border-radius: 16px; border: 0; background: #2EE86D; color: #0B0F17; font-family: var(--font-display); font-size: 16px; font-weight: 800; cursor: pointer; }
+  .bio-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
 
   /* Stats Modal */
   .modal-bg { position: fixed; inset: 0; z-index: 48; background: rgba(24,34,48,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(2px); }
@@ -339,6 +363,7 @@
   <div id="pinRoot" class="pin-ov" role="dialog" aria-modal="true"></div>
   <main class="wrap locked" id="app"></main>
   <div id="statsRoot" class="modal-bg hidden" role="dialog" aria-modal="true"></div>
+  <div id="faceEnrollRoot" class="fe-bg hidden" role="dialog" aria-modal="true"></div>
   <div id="suRoot" class="su-ov hidden" role="dialog" aria-modal="true"></div>
   <div id="toastRoot"></div>
 
@@ -415,117 +440,106 @@
   let cloudBusy = false;
   let cloudSyncing = false;
   let cloudBridge = null;
-  const BIO_CRED_KEY = 'tt27_bio_cred_v1';
-  const BIO_USER_KEY = 'tt27_bio_user_v1';
-  function b64uEnc(bytes){
-    let bin = '';
-    for (let i=0; i<bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-  function b64uDec(str){
-    const pad = str.replace(/-/g, '+').replace(/_/g, '/');
-    const padLen = (4 - (pad.length % 4)) % 4;
-    const bin = atob(pad + '='.repeat(padLen));
-    const buf = new ArrayBuffer(bin.length);
-    const out = new Uint8Array(buf);
-    for (let i=0; i<bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-  function bioGetMeta(){
+  const FACE_DATA_KEY = 'tt27_face_data_v1';
+  const FACE_SCRIPT_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js';
+  const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+  const FACE_SAMPLES = 5;
+  const FACE_THRESHOLD = 0.48;
+  const FACE_REQ_FRAMES = 2;
+  const FACE_TIMEOUT_MS = 16000;
+  let faceModelPromise = null;
+  function validDesc(a){ return Array.isArray(a) && a.length === 128 && a.every(n => typeof n === 'number' && isFinite(n)); }
+  function faceGetData(){
     try {
-      const raw = localStorage.getItem(BIO_CRED_KEY);
+      const raw = localStorage.getItem(FACE_DATA_KEY);
       if (!raw) return null;
       const p = JSON.parse(raw);
-      if (p && typeof p.credentialId === 'string' && p.credentialId.length > 0 && p.host === location.hostname) return p;
+      if (p && Array.isArray(p.descriptors) && p.descriptors.length > 0 && p.descriptors.every(validDesc)) return p;
     } catch(e){}
     return null;
   }
-  function bioRegistered(){ return bioGetMeta() !== null; }
-  function bioClear(){ try { localStorage.removeItem(BIO_CRED_KEY); } catch(e){} }
-  function bioUserId(){
+  function faceIsEnrolled(){ return faceGetData() !== null; }
+  function faceSave(descs){
+    const clean = descs.filter(validDesc).slice(0, FACE_SAMPLES);
+    if (!clean.length) return;
+    try { localStorage.setItem(FACE_DATA_KEY, JSON.stringify({ version: 1, descriptors: clean, createdAt: new Date().toISOString() })); } catch(e){}
+  }
+  function faceClear(){ try { localStorage.removeItem(FACE_DATA_KEY); } catch(e){} }
+  function camSupported(){ return Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function'); }
+  function loadFaceScript(){
+    if (window.faceapi) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const ex = document.querySelector('script[data-faceapi-loader="1"]');
+      if (ex) { ex.addEventListener('load', () => res(), { once: true }); ex.addEventListener('error', () => rej(new Error('load')), { once: true }); return; }
+      const s = document.createElement('script');
+      s.src = FACE_SCRIPT_URL; s.async = true; s.crossOrigin = 'anonymous'; s.setAttribute('data-faceapi-loader', '1');
+      s.onload = () => window.faceapi ? res() : rej(new Error('no faceapi'));
+      s.onerror = () => rej(new Error('load'));
+      document.head.appendChild(s);
+    });
+  }
+  function ensureFaceModels(){
+    if (faceModelPromise) return faceModelPromise;
+    faceModelPromise = (async () => {
+      await loadFaceScript();
+      const fa = window.faceapi;
+      if (!fa) throw new Error('no faceapi');
+      const jobs = [];
+      if (!fa.nets.tinyFaceDetector.isLoaded) jobs.push(fa.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL));
+      if (!fa.nets.faceLandmark68TinyNet.isLoaded) jobs.push(fa.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODEL_URL));
+      if (!fa.nets.faceRecognitionNet.isLoaded) jobs.push(fa.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL));
+      if (jobs.length) await Promise.all(jobs);
+    })().catch((e) => { faceModelPromise = null; throw e; });
+    return faceModelPromise;
+  }
+  async function openCam(){
+    if (!camSupported()) return { errorMessage: 'Trình duyệt không hỗ trợ camera (hoặc cần mở qua HTTPS).' };
     try {
-      const ex = localStorage.getItem(BIO_USER_KEY);
-      if (ex) return b64uDec(ex);
-    } catch(e){}
-    const id = new Uint8Array(new ArrayBuffer(16));
-    crypto.getRandomValues(id);
-    try { localStorage.setItem(BIO_USER_KEY, b64uEnc(id)); } catch(e){}
-    return id;
-  }
-  async function bioSupported(){
-    if (!window.isSecureContext) return false;
-    if (typeof PublicKeyCredential === 'undefined') return false;
-    if (typeof PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable !== 'function') return false;
-    try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch(e){ return false; }
-  }
-  function bioMapErr(err, mode){
-    const name = (err && err.name) ? String(err.name) : '';
-    const msg = (err && err.message) ? String(err.message).toLowerCase() : '';
-    if (name === 'SecurityError' || msg.includes('permissions policy') || msg.includes('publickey-credentials')) {
-      return { ok: false, errorMessage: 'Khung xem trước đang chặn Face ID. Hãy mở trực tiếp link web (GitHub Pages) để dùng Face ID thật.' };
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 480 }, height: { ideal: 480 } }, audio: false });
+      return { stream };
+    } catch(e) {
+      const n = (e && e.name) ? String(e.name) : '';
+      if (n === 'NotAllowedError' || n === 'PermissionDeniedError') return { errorMessage: 'Bạn chưa cấp quyền camera. Hãy cho phép camera rồi thử lại.' };
+      if (n === 'NotFoundError' || n === 'DevicesNotFoundError') return { errorMessage: 'Không tìm thấy camera trên thiết bị này.' };
+      if (n === 'NotReadableError' || n === 'TrackStartError') return { errorMessage: 'Camera đang được ứng dụng khác sử dụng.' };
+      if (n === 'SecurityError') return { errorMessage: 'Khung xem trước đang chặn camera. Hãy mở trực tiếp link HTTPS (GitHub Pages).' };
+      return { errorMessage: 'Không thể mở camera lúc này. Hãy nhập mã PIN.' };
     }
-    if (name === 'NotAllowedError' || name === 'AbortError') {
-      return { ok: false, cancelled: true, errorMessage: mode === 'register' ? 'Bạn đã hủy bật Face ID hoặc trình duyệt không cho phép.' : 'Xác thực Face ID đã hủy hoặc chưa nhận diện được.' };
-    }
-    if (name === 'NotSupportedError') {
-      return { ok: false, errorMessage: 'Thiết bị hoặc trình duyệt này chưa hỗ trợ Face ID / Touch ID.' };
-    }
-    return { ok: false, errorMessage: mode === 'register' ? 'Không thể đăng ký Face ID trên thiết bị này.' : 'Xác thực Face ID thất bại, vui lòng thử lại hoặc nhập PIN.' };
   }
-  async function bioRegister(){
-    const sup = await bioSupported();
-    if (!sup) return { ok: false, errorMessage: 'Thiết bị chưa hỗ trợ Face ID / Touch ID / Windows Hello (hoặc chưa mở qua HTTPS).' };
-    try {
-      const challenge = new Uint8Array(new ArrayBuffer(32));
-      crypto.getRandomValues(challenge);
-      const cred = await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: 'Thử Thách 2027', id: location.hostname },
-          user: { id: bioUserId(), name: 'thu-thach-2027', displayName: 'Thử Thách 2027' },
-          pubKeyCredParams: [{ alg: -7, type: 'public-key' }, { alg: -257, type: 'public-key' }],
-          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
-          timeout: 60000,
-          attestation: 'none'
-        }
-      });
-      if (!cred || !cred.rawId) return { ok: false, errorMessage: 'Chưa tạo được khóa sinh trắc học trên thiết bị.' };
-      localStorage.setItem(BIO_CRED_KEY, JSON.stringify({ credentialId: b64uEnc(new Uint8Array(cred.rawId)), createdAt: new Date().toISOString(), host: location.hostname }));
-      return { ok: true };
-    } catch(e) { return bioMapErr(e, 'register'); }
+  function stopStream(st){ if (!st) return; try { st.getTracks().forEach(t => t.stop()); } catch(e){} }
+  async function detectFace(video){
+    const fa = window.faceapi;
+    if (!fa || !video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return { status: 'none' };
+    const opts = new fa.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 });
+    const dets = await fa.detectAllFaces(video, opts).withFaceLandmarks(true).withFaceDescriptors();
+    if (!dets || !dets.length) return { status: 'none' };
+    if (dets.length > 1) return { status: 'multiple' };
+    const f = dets[0], md = Math.min(video.videoWidth, video.videoHeight);
+    if (Math.min(f.detection.box.width, f.detection.box.height) / md < 0.24) return { status: 'too_small' };
+    if (!f.descriptor || f.descriptor.length !== 128) return { status: 'none' };
+    return { status: 'ok', descriptor: f.descriptor };
   }
-  async function bioVerify(){
-    const meta = bioGetMeta();
-    if (!meta) return { ok: false, errorMessage: 'Chưa bật Face ID. Hãy nhập PIN 8888 rồi vào Thống kê để bật Face ID.' };
-    const sup = await bioSupported();
-    if (!sup) return { ok: false, errorMessage: 'Thiết bị hoặc trình duyệt này chưa hỗ trợ xác thực sinh trắc học.' };
-    try {
-      const challenge = new Uint8Array(new ArrayBuffer(32));
-      crypto.getRandomValues(challenge);
-      const assertion = await navigator.credentials.get({
-        publicKey: {
-          challenge,
-          rpId: location.hostname,
-          allowCredentials: [{ type: 'public-key', id: b64uDec(meta.credentialId), transports: ['internal'] }],
-          userVerification: 'required',
-          timeout: 60000
-        }
-      });
-      if (!assertion) return { ok: false, cancelled: true, errorMessage: 'Xác thực Face ID đã hủy.' };
-      const resp = assertion.response;
-      if (!resp || !resp.signature || resp.signature.byteLength === 0 || !resp.authenticatorData || resp.authenticatorData.byteLength === 0) {
-        return { ok: false, errorMessage: 'Chữ ký sinh trắc học không hợp lệ.' };
-      }
-      if (b64uEnc(new Uint8Array(assertion.rawId)) !== meta.credentialId) {
-        return { ok: false, errorMessage: 'Khóa Face ID không khớp với thiết bị đã đăng ký.' };
-      }
-      return { ok: true };
-    } catch(e) { return bioMapErr(e, 'verify'); }
+  function matchFace(live){
+    const stored = faceGetData();
+    if (!stored || !live || live.length !== 128) return { matched: false, distance: 1 };
+    let best = 99;
+    stored.descriptors.forEach(d => {
+      let s = 0; for (let i=0; i<128; i++) { const df = (live[i]||0) - (d[i]||0); s += df * df; }
+      const dist = Math.sqrt(s); if (dist < best) best = dist;
+    });
+    return { matched: best <= FACE_THRESHOLD, distance: best };
   }
-  let bioSup = false;
-  let bioOn = bioRegistered();
-  let bioBusy = false;
-  let bioMsg = '';
+  let faceOn = faceIsEnrolled();
+  let camActive = false;
+  let camStream = null;
+  let scanSession = 0;
+  let scanTimer = null;
+  let scanHint = 'Nhìn vào camera để mở khóa...';
+  let faceMsg = '';
+  let enrollStream = null;
+  let enrollSession = 0;
+  let enrollTimer = null;
+  let enrollFinishTimer = null;
   const gIconSvg = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg>';
   const fidMiniSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2EE86D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1.2"/><path d="M15 9.5v1.2"/><path d="M12 9.5v3.2a1 1 0 0 1-.6.9l-.6.2"/><path d="M9.4 15.8a4.2 4.2 0 0 0 5.2 0"/></svg>';
 
@@ -599,6 +613,59 @@
     toastTimer = setTimeout(()=>{ root.innerHTML=''; }, 2600);
   }
 
+  function setPinHintText(txt){
+    scanHint = txt;
+    const el = document.getElementById('pinSubEl');
+    if (el) el.textContent = txt;
+  }
+  function stopCamScan(){
+    scanSession++;
+    if (scanTimer) { clearTimeout(scanTimer); scanTimer = null; }
+    stopStream(camStream); camStream = null;
+    const v = document.getElementById('pinCamVid');
+    if (v) v.srcObject = null;
+    camActive = false;
+  }
+  function ensurePinDom(){
+    const root = document.getElementById('pinRoot');
+    let diEl = document.getElementById('diEl');
+    if (!diEl) { diEl = document.createElement('div'); diEl.id = 'diEl'; diEl.className = 'di'; root.appendChild(diEl); }
+    let cardEl = document.getElementById('pinCardEl');
+    if (!cardEl) {
+      cardEl = document.createElement('div');
+      cardEl.id = 'pinCardEl';
+      cardEl.className = 'pin-card';
+      const keys = ['1','2','3','4','5','6','7','8','9','C','0','DEL'];
+      const fidBtnIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2EE86D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1.2"/><path d="M15 9.5v1.2"/><path d="M12 9.5v3.2a1 1 0 0 1-.6.9l-.6.2"/><path d="M9.4 15.8a4.2 4.2 0 0 0 5.2 0"/></svg>';
+      cardEl.innerHTML = '<div class="pin-cam-wrap">'
+        + '<div id="pinStarsEl" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;"></div>'
+        + '<div id="pinCamRing" class="pin-cam-ring hide"><video id="pinCamVid" class="pin-cam-vid" autoplay playsinline muted></video></div>'
+        + '<div id="pinLockEl" style="display:flex;align-items:center;justify-content:center;"></div>'
+        + '</div>'
+        + '<h1 class="pin-title" id="pinTitleEl">Nhập mã PIN</h1>'
+        + '<p class="pin-sub" id="pinSubEl" style="min-height:18px;">Thử thách 2027 · Bảo mật cá nhân</p>'
+        + '<div class="pin-dots" id="pinDotsEl"><div class="p-dot"></div><div class="p-dot"></div><div class="p-dot"></div><div class="p-dot"></div></div>'
+        + '<div class="pad">' + keys.map(k=>'<button class="pk' + ((k==='C'||k==='DEL')?' muted':'') + '" data-pk="' + k + '">' + (k==='DEL'?'⌫':k) + '</button>').join('') + '</div>'
+        + '<button type="button" class="fid-btn" id="fidBtn">' + fidBtnIcon + '<span id="fidBtnTxt">Mở khóa bằng Face ID</span></button>'
+        + '<p class="fid-msg" id="fidMsgEl" style="display:none;"></p>';
+      root.appendChild(cardEl);
+      cardEl.querySelectorAll('[data-pk]').forEach(btn=>{
+        btn.addEventListener('click', ()=>{
+          const k = btn.getAttribute('data-pk');
+          const rip = document.createElement('span'); rip.className = 'pk-rip'; btn.appendChild(rip);
+          setTimeout(()=>rip.remove(), 420);
+          handlePinKey(k);
+        });
+      });
+      document.getElementById('fidBtn').onclick = ()=>{
+        if (pinState === 'ok') return;
+        if (camActive) { stopCamScan(); fidPhase = 'idle'; faceMsg = ''; renderPin(); return; }
+        if (pinState === 'err' || fidPhase !== 'idle') return;
+        startFaceScan(false);
+      };
+    }
+    return { root, diEl };
+  }
   function renderPin(){
     const root = document.getElementById('pinRoot');
     const appEl = document.getElementById('app');
@@ -608,66 +675,62 @@
       return;
     }
     if (appEl) appEl.classList.add('locked');
+    const { diEl } = ensurePinDom();
     const isOk = pinState === 'ok', isErr = pinState === 'err', isScan = fidPhase === 'scanning', isExp = isScan || fidPhase === 'matched', isExit = fidPhase === 'exit';
-    const stars = isOk ? '<span class="u-ring"></span>'
-      + [[-78,-58,-35,'#FFC800'],[82,-54,42,'#58CC02'],[-92,14,-55,'#1CB0F6'],[94,18,60,'#FF4B4B'],[-42,-86,25,'#FF9600'],[46,-84,-28,'#FFD83D']].map(s=>'<svg viewBox="0 0 24 24" class="u-star" style="--dx:'+s[0]+'px;--dy:'+s[1]+'px;--rot:'+s[2]+'deg;"><path d="M12 2 L14.8 8.8 L22 9.4 L16.5 14 L18.2 21 L12 17.2 L5.8 21 L7.5 14 L2 9.4 L9.2 8.8 Z" fill="'+s[3]+'" stroke="#182230" stroke-width="2" stroke-linejoin="round"/></svg>').join('') : '';
-    const face = isOk
-      ? '<path d="M40 72 Q46 65 52 72" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M58 72 Q64 65 70 72" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M45 81 Q55 91 65 81" stroke="#182230" stroke-width="4" stroke-linecap="round"/>'
-      : isErr
-      ? '<path d="M40 68 L48 76 M48 68 L40 76 M62 68 L70 76 M70 68 L62 76" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M45 86 Q55 79 65 86" stroke="#182230" stroke-width="4" stroke-linecap="round"/>'
-      : '<circle cx="44" cy="70" r="4.2" fill="#182230"/><circle cx="66" cy="70" r="4.2" fill="#182230"/><circle cx="55" cy="80" r="4.5" fill="#182230"/><path d="M55 82 V90" stroke="#182230" stroke-width="4" stroke-linecap="round"/>';
+    root.className = 'pin-ov' + (isExit ? ' exit' : '');
     const diInner = isScan
       ? '<div class="fid-st"><span class="fid-hl"></span><div class="fid-vx"><span class="fid-ob fid-o1"></span><span class="fid-ob fid-o2"></span><span class="fid-ob fid-o3"></span><span class="fid-ob fid-o4"></span><span class="fid-ob fid-o5"></span><span class="fid-ob fid-o6"></span></div></div>'
       : fidPhase === 'matched'
       ? '<div class="fid-st"><span class="fid-hl"></span><div class="fid-fw"><svg viewBox="0 0 76 76" width="68" height="68" fill="none"><circle cx="38" cy="38" r="29" stroke="#2EE86D" stroke-width="4.6"/><path d="M27 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M49 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M38.5 29V41.5C38.5 43.2 37.2 44.5 35.4 44.5H34.2" stroke="#2EE86D" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.5 49.5C31.2 54.4 44.8 54.4 48.5 49.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round" class="fid-sm"/></svg></div></div>'
       : '';
-    const fidBtnIcon = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2EE86D" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V6a2 2 0 0 1 2-2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M20 16v2a2 2 0 0 1-2 2h-2"/><path d="M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1.2"/><path d="M15 9.5v1.2"/><path d="M12 9.5v3.2a1 1 0 0 1-.6.9l-.6.2"/><path d="M9.4 15.8a4.2 4.2 0 0 0 5.2 0"/></svg>';
-    const keys = ['1','2','3','4','5','6','7','8','9','C','0','DEL'];
-    root.className = 'pin-ov' + (isExit ? ' exit' : '');
-    let diEl = document.getElementById('diEl');
-    if (!diEl) {
-      diEl = document.createElement('div');
-      diEl.id = 'diEl';
-      diEl.className = 'di';
-      root.appendChild(diEl);
-    }
     diEl.className = 'di' + (isExp ? ' exp' : '');
     diEl.innerHTML = '<span class="di-sens"></span><span class="di-lens"></span>' + diInner;
-    let cardEl = document.getElementById('pinCardEl');
-    if (!cardEl) {
-      cardEl = document.createElement('div');
-      cardEl.id = 'pinCardEl';
-      cardEl.className = 'pin-card';
-      root.appendChild(cardEl);
+
+    const ring = document.getElementById('pinCamRing');
+    if (ring) ring.className = 'pin-cam-ring' + ((camActive && !isOk) ? '' : ' hide');
+    const starsEl = document.getElementById('pinStarsEl');
+    if (starsEl) {
+      starsEl.innerHTML = isOk ? '<span class="u-ring"></span>'
+        + [[-78,-58,-35,'#FFC800'],[82,-54,42,'#58CC02'],[-92,14,-55,'#1CB0F6'],[94,18,60,'#FF4B4B'],[-42,-86,25,'#FF9600'],[46,-84,-28,'#FFD83D']].map(s=>'<svg viewBox="0 0 24 24" class="u-star" style="--dx:'+s[0]+'px;--dy:'+s[1]+'px;--rot:'+s[2]+'deg;"><path d="M12 2 L14.8 8.8 L22 9.4 L16.5 14 L18.2 21 L12 17.2 L5.8 21 L7.5 14 L2 9.4 L9.2 8.8 Z" fill="'+s[3]+'" stroke="#182230" stroke-width="2" stroke-linejoin="round"/></svg>').join('') : '';
     }
-    cardEl.innerHTML = '<div class="lock-box">' + stars + '<svg viewBox="0 0 110 110" width="80" height="80" fill="none" style="overflow:visible;">'
-      + '<path d="M34 52 V34 C34 19 43 12 55 12 C67 12 76 19 76 34 V52" stroke="#182230" stroke-width="15" stroke-linecap="round" class="'+(isOk?'shackle-open':'')+'"/>'
-      + '<path d="M34 52 V34 C34 19 43 12 55 12 C67 12 76 19 76 34 V52" stroke="'+(isOk?'#58CC02':'#E2E8F0')+'" stroke-width="7.5" stroke-linecap="round" class="'+(isOk?'shackle-open':'')+'"/>'
-      + '<rect x="20" y="48" width="70" height="52" rx="16" fill="'+(isOk?'#58CC02':isErr?'#FF4B4B':'#FFC800')+'" stroke="#182230" stroke-width="5"/>'
-      + '<path d="M30 60 C30 56 34 55 38 55 H50" stroke="#fff" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round"/>'
-      + face + '</svg></div>'
-      + '<h1 class="pin-title">' + (isOk?'Mở khóa thành công!':isScan?'Đang nhận diện Face ID...':isErr?'Xác thực chưa đúng!':'Nhập mã PIN') + '</h1>'
-      + '<p class="pin-sub">' + (isOk?'Bắt đầu ngày mới tràn năng lượng nhé!':isScan?'Vui lòng nhìn vào camera / cảm biến...':'Thử thách 2027 · Bảo mật cá nhân') + '</p>'
-      + '<div class="pin-dots' + (isErr?' shake':'') + '">'
-      + [0,1,2,3].map(i=>'<div class="p-dot ' + (isOk?'ok':isErr?'err':i<pinBuf.length?'on':'') + '"></div>').join('')
-      + '</div><div class="pad">'
-      + keys.map(k=>'<button class="pk' + ((k==='C'||k==='DEL')?' muted':'') + '" data-pk="' + k + '">' + (k==='DEL'?'⌫':k) + '</button>').join('')
-      + '</div>'
-      + '<button type="button" class="fid-btn" id="fidBtn"' + ((isScan||isOk)?' disabled':'') + '>' + fidBtnIcon + '<span>' + (isOk?'Face ID đã mở khóa':isScan?'Đang xác thực Face ID...':'Mở khóa bằng Face ID') + '</span></button>'
-      + (bioMsg ? '<p class="fid-msg">' + escHtml(bioMsg) + '</p>' : '');
-    cardEl.querySelectorAll('[data-pk]').forEach(btn=>{
-      btn.addEventListener('click', ()=>{
-        const k = btn.getAttribute('data-pk');
-        const rip = document.createElement('span'); rip.className = 'pk-rip'; btn.appendChild(rip);
-        setTimeout(()=>rip.remove(), 420);
-        handlePinKey(k);
-      });
-    });
+    const lockEl = document.getElementById('pinLockEl');
+    if (lockEl) {
+      if (camActive && !isOk) {
+        lockEl.innerHTML = '';
+      } else {
+        const face = isOk
+          ? '<path d="M40 72 Q46 65 52 72" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M58 72 Q64 65 70 72" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M45 81 Q55 91 65 81" stroke="#182230" stroke-width="4" stroke-linecap="round"/>'
+          : isErr
+          ? '<path d="M40 68 L48 76 M48 68 L40 76 M62 68 L70 76 M70 68 L62 76" stroke="#182230" stroke-width="4" stroke-linecap="round"/><path d="M45 86 Q55 79 65 86" stroke="#182230" stroke-width="4" stroke-linecap="round"/>'
+          : '<circle cx="44" cy="70" r="4.2" fill="#182230"/><circle cx="66" cy="70" r="4.2" fill="#182230"/><circle cx="55" cy="80" r="4.5" fill="#182230"/><path d="M55 82 V90" stroke="#182230" stroke-width="4" stroke-linecap="round"/>';
+        lockEl.innerHTML = '<svg viewBox="0 0 110 110" width="80" height="80" fill="none" style="overflow:visible;">'
+          + '<path d="M34 52 V34 C34 19 43 12 55 12 C67 12 76 19 76 34 V52" stroke="#182230" stroke-width="15" stroke-linecap="round" class="'+(isOk?'shackle-open':'')+'"/>'
+          + '<path d="M34 52 V34 C34 19 43 12 55 12 C67 12 76 19 76 34 V52" stroke="'+(isOk?'#58CC02':'#E2E8F0')+'" stroke-width="7.5" stroke-linecap="round" class="'+(isOk?'shackle-open':'')+'"/>'
+          + '<rect x="20" y="48" width="70" height="52" rx="16" fill="'+(isOk?'#58CC02':isErr?'#FF4B4B':'#FFC800')+'" stroke="#182230" stroke-width="5"/>'
+          + '<path d="M30 60 C30 56 34 55 38 55 H50" stroke="#fff" stroke-opacity="0.65" stroke-width="5" stroke-linecap="round"/>'
+          + face + '</svg>';
+      }
+    }
+    const titleEl = document.getElementById('pinTitleEl');
+    if (titleEl) titleEl.textContent = isOk ? 'Mở khóa thành công!' : camActive ? 'Đang nhận diện khuôn mặt' : isScan ? 'Đang mở khóa...' : isErr ? 'Xác thực chưa đúng!' : 'Nhập mã PIN';
+    const subEl = document.getElementById('pinSubEl');
+    if (subEl) subEl.textContent = isOk ? 'Bắt đầu ngày mới tràn năng lượng nhé!' : camActive ? scanHint : faceOn ? 'Thử thách 2027 · Tự nhận diện khuôn mặt' : 'Thử thách 2027 · Bảo mật cá nhân';
+    const dotsEl = document.getElementById('pinDotsEl');
+    if (dotsEl) {
+      dotsEl.className = 'pin-dots' + (isErr ? ' shake' : '');
+      dotsEl.innerHTML = [0,1,2,3].map(i=>'<div class="p-dot ' + (isOk?'ok':isErr?'err':i<pinBuf.length?'on':'') + '"></div>').join('');
+    }
     const fb = document.getElementById('fidBtn');
-    if (fb) fb.onclick = ()=>{ verifyBioFlow(); };
+    const fbTxt = document.getElementById('fidBtnTxt');
+    if (fb) fb.disabled = isOk || (isScan && !camActive);
+    if (fbTxt) fbTxt.textContent = isOk ? 'Face ID đã mở khóa' : camActive ? 'Dừng quét khuôn mặt' : 'Mở khóa bằng Face ID';
+    const msgEl = document.getElementById('fidMsgEl');
+    if (msgEl) { msgEl.style.display = faceMsg ? 'block' : 'none'; msgEl.textContent = faceMsg || ''; }
   }
   function finishUnlock(isPin){
-    fidPhase = 'matched'; pinState = 'ok'; bioMsg = '';
+    if (unlocked || pinState === 'ok') return;
+    stopCamScan();
+    fidPhase = 'matched'; pinState = 'ok'; faceMsg = '';
     if (!isPin) playFidSfx();
     if (navigator.vibrate) try { navigator.vibrate([18,28,18]); } catch(e){}
     renderPin();
@@ -680,39 +743,172 @@
     renderPin();
     setTimeout(()=>finishUnlock(isPin), scanMs);
   }
-  async function verifyBioFlow(){
-    if (pinState !== 'idle' || fidPhase !== 'idle' || unlocked) return;
-    bioMsg = '';
-    bioOn = bioRegistered();
-    if (!bioOn) {
-      tone('sawtooth', 210, 140, 0.18, 0.08);
-      bioMsg = bioSup
-        ? 'Chưa bật Face ID trên máy này. Hãy nhập PIN 8888, rồi vào Thống kê → Bật Face ID.'
-        : 'Mở trang web trực tiếp trên thiết bị có Face ID / Touch ID / Windows Hello để kích hoạt.';
-      renderPin();
+  async function startFaceScan(isAuto){
+    if (unlocked || pinState === 'ok') return;
+    faceOn = faceIsEnrolled();
+    if (!faceOn) {
+      if (!isAuto) {
+        tone('sawtooth', 210, 140, 0.18, 0.08);
+        faceMsg = camSupported()
+          ? 'Chưa thiết lập khuôn mặt. Hãy nhập PIN 8888 → Thống kê → Thiết lập Face ID.'
+          : 'Mở trang web trên trình duyệt HTTPS có camera để thiết lập Face ID trong app.';
+        renderPin();
+      }
       return;
     }
-    fidPhase = 'scanning';
-    tone('sine', 520, 760, 0.06, 0.09);
+    stopCamScan();
+    const mySess = scanSession;
+    faceMsg = ''; pinState = 'idle'; fidPhase = 'scanning'; camActive = true; scanHint = 'Đang mở camera...';
+    if (!isAuto) tone('sine', 520, 760, 0.06, 0.09);
     renderPin();
-    const startMs = Date.now();
-    const res = await bioVerify();
-    const elapsed = Date.now() - startMs;
-    if (res && res.ok) {
-      setTimeout(()=>finishUnlock(false), Math.max(0, 620 - elapsed));
-    } else {
-      fidPhase = 'idle';
-      pinState = 'err';
-      bioMsg = (res && res.errorMessage) ? res.errorMessage : 'Xác thực Face ID chưa thành công.';
-      tone('sawtooth', 210, 140, 0.18, 0.08);
-      if (navigator.vibrate) try { navigator.vibrate([40,35,40]); } catch(e){}
-      renderPin();
-      setTimeout(()=>{ pinState = 'idle'; renderPin(); }, 520);
+    const cam = await openCam();
+    if (scanSession !== mySess || unlocked) { if (cam.stream) stopStream(cam.stream); return; }
+    if (!cam.stream) {
+      stopCamScan(); fidPhase = 'idle'; faceMsg = cam.errorMessage || 'Không thể mở camera.'; renderPin(); return;
     }
+    camStream = cam.stream;
+    const vid = document.getElementById('pinCamVid');
+    if (vid) { vid.srcObject = cam.stream; try { await vid.play(); } catch(e){} }
+    setPinHintText('Đang tải AI nhận diện...');
+    try { await ensureFaceModels(); } catch(e) {
+      if (scanSession !== mySess) return;
+      stopCamScan(); fidPhase = 'idle'; faceMsg = 'Chưa tải được AI nhận diện (cần mạng lần đầu). Hãy nhập mã PIN 8888.'; renderPin(); return;
+    }
+    if (scanSession !== mySess || unlocked) return;
+    setPinHintText('Nhìn thẳng vào camera...');
+    const t0 = Date.now();
+    let streakHits = 0;
+    const loop = async () => {
+      if (scanSession !== mySess || unlocked) return;
+      if (Date.now() - t0 > FACE_TIMEOUT_MS) {
+        stopCamScan(); fidPhase = 'idle'; pinState = 'err';
+        faceMsg = 'Chưa nhận diện đúng khuôn mặt. Bấm thử lại hoặc nhập PIN.';
+        tone('sawtooth', 210, 140, 0.18, 0.08);
+        renderPin();
+        setTimeout(()=>{ pinState = 'idle'; renderPin(); }, 520);
+        return;
+      }
+      const v = document.getElementById('pinCamVid');
+      if (v) {
+        try {
+          const sample = await detectFace(v);
+          if (scanSession !== mySess || unlocked) return;
+          if (sample.status === 'none') { streakHits = 0; setPinHintText('Đưa khuôn mặt vào khung tròn...'); }
+          else if (sample.status === 'multiple') { streakHits = 0; setPinHintText('Chỉ giữ 1 khuôn mặt trong khung nhé!'); }
+          else if (sample.status === 'too_small') { streakHits = 0; setPinHintText('Lại gần camera hơn chút nhé!'); }
+          else if (sample.descriptor) {
+            const m = matchFace(sample.descriptor);
+            if (m.matched) {
+              streakHits++;
+              setPinHintText('Đang khớp khuôn mặt...');
+              if (streakHits >= FACE_REQ_FRAMES) { finishUnlock(false); return; }
+            } else {
+              streakHits = 0;
+              setPinHintText('Khuôn mặt chưa khớp...');
+            }
+          }
+        } catch(e){}
+      }
+      scanTimer = setTimeout(loop, 260);
+    };
+    scanTimer = setTimeout(loop, 280);
+  }
+  function closeEnroll(){
+    enrollSession++;
+    if (enrollTimer) { clearTimeout(enrollTimer); enrollTimer = null; }
+    if (enrollFinishTimer) { clearTimeout(enrollFinishTimer); enrollFinishTimer = null; }
+    stopStream(enrollStream); enrollStream = null;
+    const root = document.getElementById('faceEnrollRoot');
+    if (root) { root.classList.add('hidden'); root.innerHTML = ''; }
+  }
+  async function openEnroll(){
+    closeEnroll();
+    const mySess = enrollSession;
+    const R = 98, C = 2 * Math.PI * R;
+    const root = document.getElementById('faceEnrollRoot');
+    root.classList.remove('hidden');
+    root.innerHTML = '<div class="fe-card" id="feCard">'
+      + '<button type="button" class="fe-x" id="feClose" aria-label="Đóng">✕</button>'
+      + '<div class="fe-tag">Face ID trong ứng dụng</div>'
+      + '<h2 class="fe-title" id="feTitle">Quét khuôn mặt của bạn</h2>'
+      + '<div class="fe-vp">'
+      + '<svg viewBox="0 0 216 216" class="fe-svg"><circle cx="108" cy="108" r="'+R+'" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="8"/><circle id="feRing" cx="108" cy="108" r="'+R+'" fill="none" stroke="#2EE86D" stroke-width="8" stroke-linecap="round" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'" style="transition:stroke-dashoffset 320ms cubic-bezier(0.22,1,0.36,1);filter:drop-shadow(0 0 8px rgba(46,232,109,0.55));"/></svg>'
+      + '<div class="fe-inner"><video id="feVid" class="fe-vid" autoplay playsinline muted></video>'
+      + '<div id="feOv" class="fe-ov dark"><div class="fid-st"><span class="fid-hl"></span><div class="fid-vx"><span class="fid-ob fid-o1"></span><span class="fid-ob fid-o2"></span><span class="fid-ob fid-o3"></span><span class="fid-ob fid-o4"></span></div></div></div>'
+      + '</div></div>'
+      + '<p class="fe-hint" id="feHint">Đang tải AI nhận diện khuôn mặt...</p>'
+      + '<p class="fe-sub">Chỉ lưu mã số khuôn mặt ngay trong trình duyệt, không lưu ảnh gốc.</p>'
+      + '<div id="feFoot"></div></div>';
+    root.onclick = (e) => { if (e.target === root) closeEnroll(); };
+    document.getElementById('feClose').onclick = closeEnroll;
+    const setHint = (t) => { const el = document.getElementById('feHint'); if (el) el.textContent = t; };
+    const showErr = (msg) => {
+      stopStream(enrollStream); enrollStream = null;
+      const ov = document.getElementById('feOv');
+      if (ov) { ov.className = 'fe-ov err'; ov.innerHTML = '<p style="font-size:12px;font-weight:700;color:#FF6B81;line-height:1.35;">'+escHtml(msg)+'</p>'; }
+      setHint('Không thể thiết lập lúc này');
+      const ft = document.getElementById('feFoot');
+      if (ft) { ft.innerHTML = '<button type="button" class="fe-retry" id="feRetry">Thử lại</button>'; document.getElementById('feRetry').onclick = openEnroll; }
+    };
+    const cam = await openCam();
+    if (enrollSession !== mySess) { if (cam.stream) stopStream(cam.stream); return; }
+    if (!cam.stream) { showErr(cam.errorMessage || 'Không thể mở camera.'); return; }
+    enrollStream = cam.stream;
+    const vid = document.getElementById('feVid');
+    if (vid) { vid.srcObject = cam.stream; try { await vid.play(); } catch(e){} }
+    try { await ensureFaceModels(); } catch(e) {
+      if (enrollSession !== mySess) return;
+      showErr('Không tải được AI nhận diện (cần kết nối mạng lần đầu).'); return;
+    }
+    if (enrollSession !== mySess) return;
+    const ov = document.getElementById('feOv');
+    if (ov) { ov.style.display = 'none'; }
+    setHint('Đưa khuôn mặt vào chính giữa khung tròn');
+    const samples = [];
+    const step = async () => {
+      if (enrollSession !== mySess) return;
+      const v = document.getElementById('feVid');
+      if (v) {
+        try {
+          const s = await detectFace(v);
+          if (enrollSession !== mySess) return;
+          if (s.status === 'none') setHint('Đưa khuôn mặt vào chính giữa khung tròn');
+          else if (s.status === 'multiple') setHint('Chỉ giữ 1 khuôn mặt trong khung nhé!');
+          else if (s.status === 'too_small') setHint('Lại gần camera hơn một chút nhé!');
+          else if (s.descriptor) {
+            samples.push(Array.from(s.descriptor));
+            const n = samples.length;
+            const ring = document.getElementById('feRing');
+            if (ring) ring.setAttribute('stroke-dashoffset', String(C * (1 - n / FACE_SAMPLES)));
+            if (n === 1) setHint('Giữ yên mặt nhé... (1/5)');
+            else if (n === 2) setHint('Xoay nhẹ sang trái một chút... (2/5)');
+            else if (n === 3) setHint('Xoay nhẹ sang phải một chút... (3/5)');
+            else if (n === 4) setHint('Nhìn thẳng camera lần cuối... (4/5)');
+            if (n >= FACE_SAMPLES) {
+              faceSave(samples);
+              faceOn = true;
+              stopStream(enrollStream); enrollStream = null;
+              const ti = document.getElementById('feTitle'); if (ti) ti.textContent = 'Hoàn tất thiết lập!';
+              setHint('Thiết lập Face ID thành công!');
+              if (ov) { ov.style.display = 'flex'; ov.className = 'fe-ov blk'; ov.innerHTML = '<div class="fid-fw"><svg viewBox="0 0 76 76" width="92" height="92" fill="none"><circle cx="38" cy="38" r="29" stroke="#2EE86D" stroke-width="4.6"/><path d="M27 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M49 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M38.5 29V41.5C38.5 43.2 37.2 44.5 35.4 44.5H34.2" stroke="#2EE86D" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.5 49.5C31.2 54.4 44.8 54.4 48.5 49.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round" class="fid-sm"/></svg></div>'; }
+              const ft = document.getElementById('feFoot'); if (ft) ft.innerHTML = '<div class="fe-ok">✓ Tự động nhận diện mở khóa khi mở ứng dụng</div>';
+              playFidSfx();
+              if (navigator.vibrate) try { navigator.vibrate([18,28,18]); } catch(e){}
+              renderStats();
+              enrollFinishTimer = setTimeout(()=>{ closeEnroll(); showToast('Đã thiết lập Face ID trong app!'); }, 1150);
+              return;
+            }
+          }
+        } catch(e){}
+      }
+      enrollTimer = setTimeout(step, 420);
+    };
+    enrollTimer = setTimeout(step, 400);
   }
   function handlePinKey(k){
-    if (pinState !== 'idle' || fidPhase !== 'idle' || unlocked) return;
-    bioMsg = '';
+    if (pinState !== 'idle' || unlocked) return;
+    if (camActive || fidPhase === 'scanning') { stopCamScan(); fidPhase = 'idle'; }
+    faceMsg = '';
     tone('sine', 520, 760, 0.06, 0.09);
     if (k === 'C') { pinBuf=''; renderPin(); return; }
     if (k === 'DEL') { pinBuf=pinBuf.slice(0,-1); renderPin(); return; }
@@ -897,12 +1093,13 @@
         + '<button type="button" class="gs-btn-w" id="gsOut"'+(cloudBusy?' disabled':'')+'>Đăng xuất</button></div>'
       : '<div class="gs-card"><div class="gs-left"><div class="gs-av-g">'+gIconSvg+'</div><div style="min-width:0;"><div class="gs-name">Đồng bộ với Google</div><div class="gs-sub">Giữ tiến độ trên điện thoại &amp; máy tính</div></div></div>'
         + '<button type="button" class="m-btn" id="gsIn"'+(cloudBusy?' disabled':'')+'>'+(cloudBusy?'Đang mở...':'Liên kết')+'</button></div>';
+    const camOk = camSupported();
     const bioHtml = '<div class="gs-card bio"><div class="gs-left"><div class="bio-av">' + fidMiniSvg + '</div><div style="min-width:0;">'
-      + '<div class="gs-name">' + (bioOn ? 'Face ID đã bật trên máy này' : 'Mở khóa bằng Face ID thật') + '</div>'
-      + '<div class="gs-sub">' + (bioOn ? 'Dùng Face ID / Touch ID / Windows Hello để mở khóa.' : bioSup ? 'Đăng ký vân tay hoặc khuôn mặt thật của thiết bị.' : 'Mở bằng link web HTTPS trên máy có Face ID / vân tay.') + '</div></div></div>'
-      + (bioOn
-        ? '<button type="button" class="gs-btn-w" id="bioDisBtn"' + (bioBusy?' disabled':'') + '>Tắt</button>'
-        : '<button type="button" class="bio-en-btn" id="bioEnBtn"' + ((bioBusy||!bioSup)?' disabled':'') + '>' + (bioBusy?'Đang bật...':'Bật Face ID') + '</button>')
+      + '<div class="gs-name">' + (faceOn ? 'Face ID trong app đã bật' : 'Face ID trong app') + '</div>'
+      + '<div class="gs-sub">' + (faceOn ? 'Tự nhận diện qua camera khi mở app.' : camOk ? 'Quét khuôn mặt bằng camera, không cần máy hỗ trợ Face ID.' : 'Mở bằng link web HTTPS có camera để thiết lập.') + '</div></div></div>'
+      + (faceOn
+        ? '<div class="bio-acts"><button type="button" class="bio-en-btn" id="bioEnBtn">Quét lại</button><button type="button" class="gs-btn-w" id="bioDisBtn">Tắt</button></div>'
+        : '<button type="button" class="bio-en-btn" id="bioEnBtn"' + (!camOk?' disabled':'') + '>Thiết lập</button>')
       + '</div>';
     root.innerHTML = '<div class="modal-card">'
       + '<div class="m-head"><div><h2 style="font-family:var(--font-display);font-size:24px;font-weight:800;">Thống kê 2027</h2><p style="font-size:12px;font-weight:600;color:#64748B;">Từ ' + fmtFull(START_DATE) + ' · Ngày thứ ' + s.dayNum + '</p></div><button class="m-close" id="stClose">✕</button></div>'
@@ -933,24 +1130,12 @@
     const gsOut = document.getElementById('gsOut');
     if (gsOut) gsOut.onclick = ()=>{ if (cloudBridge) cloudBridge.signOut(); };
     const bioEn = document.getElementById('bioEnBtn');
-    if (bioEn) bioEn.onclick = async ()=>{
-      bioBusy = true; renderStats();
-      const res = await bioRegister();
-      bioBusy = false;
-      if (res && res.ok) {
-        bioOn = true;
-        playFidSfx();
-        showToast('Đã bật Face ID thật trên thiết bị này!');
-      } else {
-        showToast(escHtml((res && res.errorMessage) || 'Không thể bật Face ID lúc này.'));
-      }
-      renderStats();
-    };
+    if (bioEn) bioEn.onclick = ()=>{ openEnroll(); };
     const bioDis = document.getElementById('bioDisBtn');
     if (bioDis) bioDis.onclick = ()=>{
-      bioClear();
-      bioOn = false;
-      showToast('Đã tắt Face ID trên thiết bị này.');
+      faceClear();
+      faceOn = false;
+      showToast('Đã tắt nhận diện khuôn mặt trong app.');
       renderStats();
     };
     const bn = document.getElementById('stNotif');
@@ -1078,12 +1263,9 @@
 
   renderPin();
   render();
-  bioSupported().then((ok) => {
-    bioSup = ok;
-    bioOn = bioRegistered();
-    if (!unlocked) renderPin();
-    if (statsOpen) renderStats();
-  });
+  if (faceIsEnrolled() && camSupported()) {
+    setTimeout(() => startFaceScan(true), 260);
+  }
   setInterval(checkReminders, 20000);
 })();
 </script>
