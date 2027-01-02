@@ -1492,15 +1492,19 @@
   }
   async function idbMarkTrackDeleted(id, updatedAt){
     const ex = await idbGetTrack(id);
+    const pal = LOCAL_GRADS[(ex && typeof ex.colorIndex === 'number' ? ex.colorIndex : 0) % LOCAL_GRADS.length];
     await idbPutTrack({
       id,
       title: ex ? ex.title : 'Deleted',
       artist: ex ? ex.artist : 'Nhạc từ máy',
       mimeType: ex ? ex.mimeType : 'audio/mpeg',
       sizeBytes: 0,
-      colorIndex: ex ? ex.colorIndex : 0,
+      colors: (ex && Array.isArray(ex.colors) && ex.colors.length === 2) ? ex.colors : pal.colors,
+      glow: (ex && typeof ex.glow === 'string' && ex.glow) ? ex.glow : pal.glow,
+      createdAt: (ex && ex.createdAt) ? ex.createdAt : updatedAt,
       updatedAt,
-      deleted: true
+      deleted: true,
+      cloudSynced: true
     });
   }
   async function blobToChunks(blob){
@@ -1586,11 +1590,13 @@
       localUrlMap.set(rec.id, url);
     }
     const pal = LOCAL_GRADS[(rec.colorIndex || 0) % LOCAL_GRADS.length];
-    return { id: rec.id, title: rec.title, artist: rec.artist || 'Nhạc từ máy', category: 'local', url: url || '', colors: pal.colors, glow: pal.glow, isLocal: true, updatedAt: rec.updatedAt };
+    const colors = (Array.isArray(rec.colors) && rec.colors.length === 2) ? rec.colors : pal.colors;
+    const glow = (typeof rec.glow === 'string' && rec.glow.length >= 4) ? rec.glow : pal.glow;
+    return { id: rec.id, title: rec.title, artist: rec.artist || 'Nhạc từ máy', category: 'local', url: url || '', colors, glow, isLocal: true, updatedAt: rec.updatedAt || rec.createdAt };
   }
   async function refreshLocalTracks(){
     const recs = await idbGetAllTracks();
-    const alive = recs.filter(r => r && !r.deleted && r.blob).sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0));
+    const alive = recs.filter(r => r && !r.deleted && r.blob).sort((a, b) => (Date.parse(b.createdAt || b.updatedAt) || 0) - (Date.parse(a.createdAt || a.updatedAt) || 0));
     const aliveIds = new Set(alive.map(r => r.id));
     localUrlMap.forEach((u, id) => { if (!aliveIds.has(id)) { try { URL.revokeObjectURL(u); } catch(e){} localUrlMap.delete(id); } });
     localTracks = alive.map(recToLocalTrack);
@@ -1864,14 +1870,14 @@
       const skippedCloud = [];
       for (let i=0; i<files.length; i++) {
         const f = files[i];
-        const colorIndex = (localTracks.length + i) % LOCAL_GRADS.length;
+        const pal = LOCAL_GRADS[(localTracks.length + i) % LOCAL_GRADS.length];
         const nm = f.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120);
         const id = normalizeTrackId('local-' + Date.now() + '-' + i);
         const updatedAt = new Date().toISOString();
-        const rec = { id, title: nm || 'Nhạc của bạn', artist: 'Nhạc từ máy', mimeType: f.type || 'audio/mpeg', sizeBytes: f.size, colorIndex, updatedAt, deleted: false, blob: f };
+        const rec = { id, title: nm || 'Nhạc của bạn', artist: 'Nhạc từ máy', mimeType: f.type || 'audio/mpeg', sizeBytes: f.size, colors: pal.colors, glow: pal.glow, createdAt: updatedAt, updatedAt, deleted: false, cloudSynced: false, blob: f };
         try { await idbPutTrack(rec); } catch(e){}
         added.push(recToLocalTrack(rec));
-        if (f.size <= MAX_SYNC_AUDIO_BYTES) toUpload.push(rec);
+        if (f.size > 0 && f.size <= MAX_SYNC_AUDIO_BYTES) toUpload.push(rec);
         else skippedCloud.push(rec.title);
       }
       fi.value = '';
@@ -1882,13 +1888,17 @@
         if (skippedCloud.length) showToast('Đã lưu trên máy (file >10MB không đồng bộ Google).');
       }
       if (toUpload.length && cloudBridge && cloudUser) {
+        let syncedCount = 0;
         for (let i=0; i<toUpload.length; i++) {
           musicSyncNote = 'Đang tải lên ' + (i+1) + '/' + toUpload.length + '...';
           renderDi();
-          try { await cloudBridge.pushMusicTrack(toUpload[i]); } catch(e){}
+          try { if (await cloudBridge.pushMusicTrack(toUpload[i])) syncedCount++; } catch(e){}
         }
         musicSyncNote = '';
         renderDi();
+        if (syncedCount > 0) showToast('Đã lưu & đồng bộ ' + syncedCount + ' bài hát lên Google!');
+      } else if (added.length && !cloudUser) {
+        showToast('Đã lưu nhạc trên máy! Liên kết Google để đồng bộ sang máy khác.');
       }
     });
     el.addEventListener('keydown', (e)=>{
@@ -2269,7 +2279,7 @@
     const db = fs.getFirestore(app, cfg.firestoreDatabaseId);
     const provider = new fa.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
-    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, unsubFace = null, unsubMusic = null, unsubMPrefs = null, syncedUid = null;
+    let curUser = null, busy = false, syncing = false, unsubRec = null, unsubProf = null, unsubFace = null, unsubMusic = null, unsubMPrefs = null, musicRetryTimer = null, syncedUid = null;
     const downloadingTracks = new Set();
     const emit = () => api.setCloudMeta(curUser, busy, syncing);
     const isoOk = (r) => (typeof r === 'string' && r.trim().length >= 10 && r.trim().length <= 40 && !isNaN(Date.parse(r.trim()))) ? r.trim() : new Date().toISOString().slice(0, 40);
@@ -2286,6 +2296,7 @@
       if (unsubFace) { unsubFace(); unsubFace = null; }
       if (unsubMusic) { unsubMusic(); unsubMusic = null; }
       if (unsubMPrefs) { unsubMPrefs(); unsubMPrefs = null; }
+      if (musicRetryTimer) { clearTimeout(musicRetryTimer); musicRetryTimer = null; }
     };
     const ensureProfileDoc = async (uid) => {
       const st = api.getState(), pRef = fs.doc(db, 'users', uid);
@@ -2294,35 +2305,46 @@
         await fs.setDoc(pRef, { ownerId: uid, startDate: api.START_DATE, soundEnabled: st.soundEnabled !== false, reminderTimes: api.normRT(st.reminderTimes), createdAt: fs.serverTimestamp(), updatedAt: fs.serverTimestamp() });
       }
     };
+    const VALID_CATS = new Set(['all', 'workout', 'chill', 'vibe', 'local']);
+    const clampS = (v, n, fb) => ((typeof v === 'string' && v.trim()) ? v.trim() : fb).slice(0, n);
     const pushMusicTrackCloud = async (uid, rec) => {
-      if (!rec || !rec.blob || rec.deleted || rec.sizeBytes <= 0 || rec.sizeBytes > api.MAX_SYNC_AUDIO_BYTES) return false;
+      if (!rec || !rec.blob || rec.deleted || rec.blob.size < 1 || rec.blob.size > api.MAX_SYNC_AUDIO_BYTES) return false;
       const trackId = api.normalizeTrackId(rec.id);
       const chunks = await api.blobToChunks(rec.blob);
       if (!chunks.length || chunks.length > api.MAX_AUDIO_CHUNKS) return false;
       await ensureProfileDoc(uid);
       const tRef = fs.doc(db, 'users', uid, 'music', trackId);
       const ex = await fs.getDoc(tRef);
-      const ts = isoOk(rec.updatedAt);
-      for (let i = 0; i < chunks.length; i++) {
-        const cRef = fs.doc(db, 'users', uid, 'music', trackId, 'chunks', String(i));
-        const cs = await fs.getDoc(cRef);
-        if (!cs.exists()) {
-          await fs.setDoc(cRef, { ownerId: uid, index: i, data: chunks[i], createdAt: fs.serverTimestamp() });
-        }
-      }
+      const ts = isoOk(rec.updatedAt || rec.createdAt);
+      const cols = Array.isArray(rec.colors) && rec.colors.length === 2 ? rec.colors : ['#EC4899', '#8B5CF6'];
       const meta = {
-        title: String(rec.title || 'Nhạc của bạn').slice(0, 120),
-        artist: String(rec.artist || 'Nhạc từ máy').slice(0, 80),
-        mimeType: String(rec.mimeType || 'audio/mpeg').slice(0, 80),
-        sizeBytes: rec.sizeBytes,
+        title: clampS(rec.title, 120, 'Nhạc của bạn'),
+        artist: clampS(rec.artist, 80, 'Nhạc từ máy'),
+        mimeType: clampS(rec.mimeType || rec.blob.type, 64, 'audio/mpeg'),
+        sizeBytes: rec.blob.size,
         chunkCount: chunks.length,
-        colorIndex: Math.max(0, Math.min(3, Math.floor(Number(rec.colorIndex) || 0))),
+        colorA: clampS(cols[0], 16, '#EC4899'),
+        colorB: clampS(cols[1], 16, '#8B5CF6'),
+        glow: clampS(rec.glow, 48, 'rgba(236, 72, 153, 0.44)'),
         deleted: false,
         clientUpdatedAt: ts,
         updatedAt: fs.serverTimestamp()
       };
-      if (!ex.exists()) await fs.setDoc(tRef, Object.assign({ ownerId: uid, createdAt: fs.serverTimestamp() }, meta));
+      // Create/update parent metadata doc FIRST so Firestore existsAfter() passes for chunks
+      if (!ex.exists()) await fs.setDoc(tRef, Object.assign({ ownerId: uid, trackId, createdAt: fs.serverTimestamp() }, meta));
       else await fs.updateDoc(tRef, meta);
+      for (let i = 0; i < chunks.length; i++) {
+        const cRef = fs.doc(db, 'users', uid, 'music', trackId, 'chunks', String(i));
+        const cs = await fs.getDoc(cRef);
+        if (!cs.exists()) {
+          await fs.setDoc(cRef, { ownerId: uid, trackId, index: i, data: chunks[i], createdAt: fs.serverTimestamp() });
+        }
+        api.setMusicSyncNote('Đang tải lên ' + (i + 1) + '/' + chunks.length + '...');
+      }
+      // Re-stamp after ALL chunks exist so listening devices receive a fresh snapshot
+      const readyTs = new Date(Math.max(Date.now(), isoMs(ts) + 1)).toISOString().slice(0, 40);
+      await fs.updateDoc(tRef, { clientUpdatedAt: readyTs, updatedAt: fs.serverTimestamp() });
+      await api.idbPutTrack(Object.assign({}, rec, { id: trackId, colors: [meta.colorA, meta.colorB], glow: meta.glow, cloudSynced: true, updatedAt: readyTs }));
       return true;
     };
     const deleteMusicTrackCloud = async (uid, rawId, updatedAt) => {
@@ -2330,13 +2352,20 @@
       const tRef = fs.doc(db, 'users', uid, 'music', trackId);
       const ex = await fs.getDoc(tRef);
       if (!ex.exists()) return;
-      const oldCount = Number((ex.data() || {}).chunkCount) || 0;
+      const old = ex.data() || {};
+      const oldCount = Number(old.chunkCount) || 0;
       await fs.updateDoc(tRef, {
-        title: String((ex.data() || {}).title || 'Deleted').slice(0, 120),
-        artist: String((ex.data() || {}).artist || 'Nhạc từ máy').slice(0, 80),
-        mimeType: String((ex.data() || {}).mimeType || 'audio/mpeg').slice(0, 80),
-        sizeBytes: 0, chunkCount: 0, deleted: true,
-        clientUpdatedAt: isoOk(updatedAt), updatedAt: fs.serverTimestamp()
+        title: clampS(old.title, 120, 'Deleted'),
+        artist: clampS(old.artist, 80, 'Nhạc từ máy'),
+        mimeType: clampS(old.mimeType, 64, 'audio/mpeg'),
+        sizeBytes: 0,
+        chunkCount: 0,
+        colorA: clampS(old.colorA, 16, '#EC4899'),
+        colorB: clampS(old.colorB, 16, '#8B5CF6'),
+        glow: clampS(old.glow, 48, 'rgba(236, 72, 153, 0.44)'),
+        deleted: true,
+        clientUpdatedAt: isoOk(updatedAt),
+        updatedAt: fs.serverTimestamp()
       });
       for (let i = 0; i < oldCount; i++) {
         try { await fs.deleteDoc(fs.doc(db, 'users', uid, 'music', trackId, 'chunks', String(i))); } catch(e){}
@@ -2356,17 +2385,21 @@
           if (typeof dt.data !== 'string' || !dt.data.length) return false;
           b64s.push(dt.data);
         }
-        const mime = typeof d.mimeType === 'string' && d.mimeType ? d.mimeType : 'audio/mpeg';
+        const mime = clampS(d.mimeType, 64, 'audio/mpeg');
         const blob = api.chunksToBlob(b64s, mime);
+        const ts = isoOk(d.clientUpdatedAt);
         await api.idbPutTrack({
           id: trackId,
-          title: typeof d.title === 'string' ? d.title : 'Nhạc của bạn',
-          artist: typeof d.artist === 'string' ? d.artist : 'Nhạc từ máy',
+          title: clampS(d.title, 120, 'Nhạc của bạn'),
+          artist: clampS(d.artist, 80, 'Nhạc từ máy'),
           mimeType: mime,
-          sizeBytes: Number(d.sizeBytes) || blob.size,
-          colorIndex: Number(d.colorIndex) || 0,
-          updatedAt: isoOk(d.clientUpdatedAt),
+          sizeBytes: blob.size,
+          colors: [clampS(d.colorA, 16, '#EC4899'), clampS(d.colorB, 16, '#8B5CF6')],
+          glow: clampS(d.glow, 48, 'rgba(236, 72, 153, 0.44)'),
+          createdAt: ts,
+          updatedAt: ts,
           deleted: false,
+          cloudSynced: true,
           blob
         });
         return true;
@@ -2377,14 +2410,14 @@
     const syncMusicLibCloud = async (uid) => {
       const localList = await api.idbGetAllTracks();
       const localMap = new Map(localList.map(r => [api.normalizeTrackId(r.id), r]));
-      const snap = await fs.getDocs(fs.query(fs.collection(db, 'users', uid, 'music'), fs.where('ownerId', '==', uid), fs.limit(50)));
+      const snap = await fs.getDocs(fs.query(fs.collection(db, 'users', uid, 'music'), fs.where('ownerId', '==', uid), fs.limit(40)));
       const cloudMap = new Map();
       snap.forEach(docSnap => cloudMap.set(docSnap.id, docSnap.data()));
       let pulled = 0, uploaded = 0, removed = 0;
       for (const [id, d] of cloudMap.entries()) {
         const loc = localMap.get(id);
         const cloudMs = isoMs(d.clientUpdatedAt);
-        const locMs = isoMs(loc && loc.updatedAt);
+        const locMs = isoMs(loc && (loc.updatedAt || loc.createdAt));
         if (d.deleted === true) {
           if (loc && !loc.deleted && cloudMs >= locMs) {
             await api.idbMarkTrackDeleted(id, isoOk(d.clientUpdatedAt));
@@ -2396,16 +2429,17 @@
         }
         if (!loc || loc.deleted || !loc.blob || cloudMs > locMs) {
           if (await downloadMusicTrackCloud(uid, id, d)) pulled++;
-        } else if (locMs > cloudMs && loc.blob) {
+        } else if ((!loc.cloudSynced || locMs > cloudMs) && loc.blob && loc.blob.size <= api.MAX_SYNC_AUDIO_BYTES) {
           if (await pushMusicTrackCloud(uid, loc)) uploaded++;
         }
       }
       for (const [id, loc] of localMap.entries()) {
         if (cloudMap.has(id) || loc.deleted || !loc.blob) continue;
-        if (loc.sizeBytes <= api.MAX_SYNC_AUDIO_BYTES) {
+        if (loc.blob.size <= api.MAX_SYNC_AUDIO_BYTES) {
           if (await pushMusicTrackCloud(uid, loc)) uploaded++;
         }
       }
+      api.setMusicSyncNote('');
       if (pulled > 0 || removed > 0) await api.refreshLocalTracks();
       return { pulled, uploaded, removed };
     };
@@ -2413,16 +2447,18 @@
       await ensureProfileDoc(uid);
       const ref = fs.doc(db, 'users', uid, 'prefs', 'music');
       const ex = await fs.getDoc(ref);
+      const safeCat = VALID_CATS.has(p.catFilter) ? p.catFilter : 'all';
+      const safeTrack = api.normalizeTrackId(p.trackId || 'neon-laser');
       const payload = {
-        trackId: String(p.trackId || '').slice(0, 80),
+        trackId: safeTrack,
         shuffle: Boolean(p.shuffle),
         loopOne: Boolean(p.loopOne),
         activeTab: p.activeTab === 'music' ? 'music' : 'streak',
-        catFilter: String(p.catFilter || 'all').slice(0, 24),
+        catFilter: safeCat,
         clientUpdatedAt: isoOk(p.updatedAt),
         updatedAt: fs.serverTimestamp()
       };
-      if (!ex.exists()) await fs.setDoc(ref, Object.assign({ ownerId: uid, createdAt: fs.serverTimestamp() }, payload));
+      if (!ex.exists()) await fs.setDoc(ref, Object.assign({ ownerId: uid, prefId: 'music', createdAt: fs.serverTimestamp() }, payload));
       else await fs.updateDoc(ref, payload);
     };
     const syncMusicPrefsCloud = async (uid) => {
@@ -2436,13 +2472,13 @@
       const d = snap.data() || {};
       const cloudMs = isoMs(d.clientUpdatedAt);
       const locMs = isoMs(loc.updatedAt);
-      if (cloudMs > locMs) {
+      if (cloudMs > locMs || locMs === 0) {
         api.applyCloudMusicPrefs({
-          trackId: typeof d.trackId === 'string' ? d.trackId : loc.trackId,
+          trackId: typeof d.trackId === 'string' && d.trackId ? d.trackId : loc.trackId,
           shuffle: Boolean(d.shuffle),
           loopOne: Boolean(d.loopOne),
           activeTab: d.activeTab === 'music' ? 'music' : 'streak',
-          catFilter: typeof d.catFilter === 'string' ? d.catFilter : 'all',
+          catFilter: VALID_CATS.has(d.catFilter) ? d.catFilter : 'all',
           updatedAt: isoOk(d.clientUpdatedAt)
         });
       } else if (locMs > cloudMs) {
@@ -2620,38 +2656,59 @@
         syncMusicPrefsCloud(uid).catch(e => errInfo(e, 'write', 'users/' + uid + '/prefs/music'));
         syncMusicLibCloud(uid).then(res => {
           if (res.pulled > 0) api.toast('Đã tải ' + res.pulled + ' bài nhạc từ Google!');
-        }).catch(e => errInfo(e, 'write', 'users/' + uid + '/music'));
+          else if (res.uploaded > 0) api.toast('Đã sao lưu ' + res.uploaded + ' bài nhạc lên Google!');
+        }).catch(e => { api.setMusicSyncNote(''); errInfo(e, 'write', 'users/' + uid + '/music'); });
         unsubMPrefs = fs.onSnapshot(fs.doc(db, 'users', uid, 'prefs', 'music'), (snap) => {
           if (!snap.exists()) return;
           const d = snap.data() || {};
           api.applyCloudMusicPrefs({
-            trackId: typeof d.trackId === 'string' ? d.trackId : '',
+            trackId: typeof d.trackId === 'string' && d.trackId ? d.trackId : 'neon-laser',
             shuffle: Boolean(d.shuffle),
             loopOne: Boolean(d.loopOne),
             activeTab: d.activeTab === 'music' ? 'music' : 'streak',
-            catFilter: typeof d.catFilter === 'string' ? d.catFilter : 'all',
+            catFilter: VALID_CATS.has(d.catFilter) ? d.catFilter : 'all',
             updatedAt: isoOk(d.clientUpdatedAt)
           });
         }, (e) => errInfo(e, 'get', 'users/' + uid + '/prefs/music'));
+        const musicRetries = new Map();
         unsubMusic = fs.onSnapshot(
-          fs.query(fs.collection(db, 'users', uid, 'music'), fs.where('ownerId', '==', uid), fs.limit(50)),
+          fs.query(fs.collection(db, 'users', uid, 'music'), fs.where('ownerId', '==', uid), fs.limit(40)),
           async (snap) => {
-            let changed = false;
-            for (const ch of snap.docChanges()) {
-              const id = ch.doc.id, d = ch.doc.data() || {};
-              const loc = await api.idbGetTrack(id);
-              const cloudMs = isoMs(d.clientUpdatedAt);
-              const locMs = isoMs(loc && loc.updatedAt);
-              if (d.deleted === true) {
-                if (loc && !loc.deleted && cloudMs >= locMs) {
-                  await api.idbMarkTrackDeleted(id, isoOk(d.clientUpdatedAt));
-                  changed = true;
+            const docs = snap.docs.map(ds => ({ id: ds.id, data: ds.data() || {} }));
+            const runMusicCheck = async () => {
+              if (!curUser || curUser.uid !== uid) return;
+              let changed = false, needRetry = false;
+              for (const item of docs) {
+                if (!curUser || curUser.uid !== uid) return;
+                const id = item.id, d = item.data;
+                const loc = await api.idbGetTrack(id);
+                const cloudMs = isoMs(d.clientUpdatedAt);
+                const locMs = isoMs(loc && (loc.updatedAt || loc.createdAt));
+                if (d.deleted === true) {
+                  musicRetries.delete(id);
+                  if (loc && !loc.deleted && cloudMs >= locMs) {
+                    await api.idbMarkTrackDeleted(id, isoOk(d.clientUpdatedAt));
+                    changed = true;
+                  }
+                } else if (!loc || loc.deleted || !loc.blob || cloudMs > locMs) {
+                  if (loc && loc.deleted && locMs > cloudMs) continue;
+                  if (await downloadMusicTrackCloud(uid, id, d)) {
+                    musicRetries.delete(id);
+                    changed = true;
+                  } else {
+                    const n = (musicRetries.get(id) || 0) + 1;
+                    if (n <= 4) { musicRetries.set(id, n); needRetry = true; }
+                  }
+                } else {
+                  musicRetries.delete(id);
                 }
-              } else if (!loc || loc.deleted || !loc.blob || cloudMs > locMs) {
-                if (await downloadMusicTrackCloud(uid, id, d)) changed = true;
               }
-            }
-            if (changed) await api.refreshLocalTracks();
+              if (changed) await api.refreshLocalTracks();
+              if (needRetry && !musicRetryTimer && curUser && curUser.uid === uid) {
+                musicRetryTimer = setTimeout(() => { musicRetryTimer = null; runMusicCheck().catch(()=>{}); }, 2500);
+              }
+            };
+            await runMusicCheck().catch(()=>{});
           },
           (e) => errInfo(e, 'list', 'users/' + uid + '/music')
         );
