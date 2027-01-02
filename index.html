@@ -25,7 +25,7 @@
   }
   body {
     min-height: 100dvh; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; padding: 32px 16px; position: relative;
+    align-items: center; justify-content: center; padding: 76px 16px 32px; position: relative;
   }
   .sky { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
   .sun { position: absolute; top: -18px; right: -18px; width: 112px; height: 112px; }
@@ -274,7 +274,141 @@
   .bdg { border-radius: 14px; border: 2px solid #CBD5E1; background: #F8FAFC; opacity: 0.55; padding: 8px 4px; text-align: center; }
   .bdg.on { border-color: var(--ink); opacity: 1; box-shadow: 0 3px 0 var(--ink); }
 
-  .toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); animation: popIn 260ms ease; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
+  /* Persistent interactive in-app Dynamic Island + Music Player */
+  .di-aura {
+    position: fixed; top: -18px; left: 50%; transform: translateX(-50%);
+    width: 280px; height: 92px; border-radius: 999px;
+    pointer-events: none; z-index: 39; opacity: 0; filter: blur(18px);
+    transition: opacity 420ms ease, transform 420ms ease;
+  }
+  .di-aura.is-on { opacity: 0.72; animation: diAuraBreathe 2.4s ease-in-out infinite; }
+  @keyframes diAuraBreathe { 0%,100%{transform:translateX(-50%) scale(0.94);opacity:0.52;} 50%{transform:translateX(-50%) scale(1.08);opacity:0.85;} }
+  .di-scrim {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(24,34,48,0.18); backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px);
+    opacity: 0; pointer-events: none; transition: opacity 250ms ease;
+  }
+  .di-scrim.on { opacity: 1; }
+  .di-app {
+    position: fixed; top: 12px; left: 50%;
+    transform: translate3d(-50%, 0, 0);
+    width: 146px; height: 36px; border-radius: 999px;
+    background: #000; color: #fff;
+    box-shadow: 0 10px 26px -8px rgba(0,0,0,0.42), inset 0 0 0 1px rgba(255,255,255,0.11);
+    transition: width 460ms cubic-bezier(0.32,1.24,0.44,1), height 460ms cubic-bezier(0.32,1.24,0.44,1), border-radius 460ms cubic-bezier(0.32,1.24,0.44,1), transform 460ms cubic-bezier(0.32,1.26,0.44,1), box-shadow 360ms ease;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    z-index: 45; cursor: pointer; user-select: none; -webkit-user-select: none;
+    touch-action: none; -webkit-tap-highlight-color: transparent;
+  }
+  .di-app.hidden { display: none; }
+  .di-app.is-playing {
+    width: min(214px, calc(100vw - 24px)); height: 38px; border-radius: 999px;
+    box-shadow: 0 12px 32px -6px var(--di-glow, rgba(46,232,109,0.35)), inset 0 0 0 1px rgba(255,255,255,0.16);
+  }
+  .di-app.is-celebrate {
+    width: 214px; height: 42px; border-radius: 999px;
+    box-shadow: 0 14px 34px -8px rgba(46,232,109,0.36), inset 0 0 0 1px rgba(46,232,109,0.38);
+  }
+  .di-app.is-expanded {
+    width: min(362px, calc(100vw - 24px)); height: 192px; border-radius: 38px; cursor: grab;
+    box-shadow: 0 28px 62px -14px rgba(0,0,0,0.58), inset 0 0 0 1px rgba(255,255,255,0.12);
+  }
+  .di-app.is-expanded.is-music-exp { height: 236px; }
+  .di-app.is-expanded.is-list-exp { height: min(444px, calc(100dvh - 36px)); }
+  .di-app.is-expanded:active { cursor: grabbing; }
+  .di-app-sheen {
+    position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(180deg, rgba(255,255,255,0.09) 0%, transparent 40%);
+    pointer-events: none;
+  }
+  .di-app-lens {
+    position: absolute; top: 12px; right: 12px; width: 12px; height: 12px; border-radius: 999px;
+    background: radial-gradient(circle at 38% 35%, #2b4c8c 0%, #0b1630 52%, #02040a 100%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+    transition: opacity 220ms ease, top 360ms cubic-bezier(0.32,1.24,0.44,1), right 360ms cubic-bezier(0.32,1.24,0.44,1);
+    pointer-events: none;
+  }
+  .di-app.is-playing .di-app-lens { top: 13px; }
+  .di-app.is-expanded .di-app-lens { top: 14px; right: 18px; opacity: 0.65; }
+  @keyframes diFadeIn { 0%{opacity:0;transform:scale(0.92);} 100%{opacity:1;transform:scale(1);} }
+  @keyframes diExpIn { 0%{opacity:0;transform:translateY(-6px) scale(0.96);} 100%{opacity:1;transform:translateY(0) scale(1);} }
+  @keyframes diPulse { 0%,100%{opacity:1;} 50%{opacity:0.42;} }
+  @keyframes diEqBounce { 0%{height:22%;} 45%{height:96%;} 75%{height:42%;} 100%{height:86%;} }
+  @keyframes diDiscSpin { from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+  @keyframes diArtPulse { 0%,100%{transform:scale(1);} 50%{transform:scale(1.05);} }
+  .di-disc-spin { animation: diDiscSpin 4.6s linear infinite; }
+  .di-art-pulse { animation: diArtPulse 1.8s ease-in-out infinite; }
+  .di-compact-row, .di-cel-row {
+    width: 100%; height: 100%; padding: 0 12px 0 9px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    animation: diFadeIn 260ms cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  .di-cel-row { justify-content: center; padding: 0 28px 0 12px; }
+  .di-fl { width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.72); }
+  .di-fl.done { background: rgba(255,59,48,0.22); color: #FF5A4E; }
+  .di-chk-sm { width: 16px; height: 16px; border-radius: 999px; background: #2EE86D; color: #000; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; line-height: 1; }
+  .di-chk-md { width: 24px; height: 24px; border-radius: 999px; background: #2EE86D; color: #000; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; line-height: 1; flex-shrink: 0; }
+  .di-dot-y { width: 10px; height: 10px; border-radius: 999px; background: #FFC800; animation: diPulse 1.6s ease-in-out infinite; }
+  .di-num { font-family: var(--font-display); font-size: 15px; font-weight: 800; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
+  .di-exp-inner {
+    width: 100%; height: 100%; padding: 14px 18px 16px;
+    display: flex; flex-direction: column; position: relative;
+    animation: diExpIn 340ms cubic-bezier(0.22,1,0.36,1) forwards;
+  }
+  .di-tabs-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+  .di-tabs { display: inline-flex; align-items: center; padding: 2px; border-radius: 999px; background: rgba(255,255,255,0.12); }
+  .di-tab-pill { height: 24px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; font-family: var(--font-sans); font-size: 11px; font-weight: 800; color: rgba(255,255,255,0.65); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: background 180ms ease, color 180ms ease; }
+  .di-tab-pill.on { background: #fff; color: #05080d; }
+  .di-exp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .di-exp-ic { width: 40px; height: 40px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; background: rgba(255,255,255,0.12); color: #FFC800; }
+  .di-exp-ic.done { background: linear-gradient(135deg, #FF5A1F, #FF1F42); color: #fff; }
+  .di-badge { padding: 4px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0; background: rgba(255,200,0,0.2); color: #FFD83D; }
+  .di-badge.done { background: rgba(46,232,109,0.2); color: #2EE86D; }
+  .di-act-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .di-btn-ok { flex: 1; height: 36px; border: 0; border-radius: 999px; background: #2EE86D; color: #041008; font-family: var(--font-display); font-size: 13.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform 110ms ease, background 140ms ease; }
+  .di-btn-ok:hover { background: #3BF57A; }
+  .di-btn-ok:active { transform: scale(0.95); }
+  .di-btn-g { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,0.14); color: #fff; font-family: var(--font-display); font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; transition: transform 110ms ease, background 140ms ease; }
+  .di-btn-g.grow { flex: 1; }
+  .di-btn-g:hover { background: rgba(255,255,255,0.22); }
+  .di-btn-g:active { transform: scale(0.95); }
+  .di-btn-lk { width: 36px; height: 36px; border: 0; border-radius: 999px; background: rgba(255,255,255,0.14); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; cursor: pointer; transition: transform 110ms ease, background 140ms ease; }
+  .di-btn-lk:hover { background: rgba(255,255,255,0.22); }
+  .di-btn-lk:active { transform: scale(0.95); }
+  .di-grab-bar { position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); width: 36px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.24); pointer-events: none; }
+  .di-eq { display: inline-flex; align-items: center; gap: 2.5px; height: 22px; flex-shrink: 0; }
+  .di-eq.sm { height: 15px; gap: 2px; }
+  .di-eq-b { width: 3px; height: 22%; border-radius: 999px; transition: height 90ms linear; }
+  .di-eq.sm .di-eq-b { width: 2.5px; }
+  .di-eq.on .di-eq-b { animation: diEqBounce 0.65s ease-in-out infinite alternate; }
+  .di-m-art { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .di-m-disc-sm { width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .di-scrub { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 999px; outline: none; cursor: pointer; }
+  .di-scrub::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: pointer; }
+  .di-scrub::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: pointer; }
+  .di-t-row { margin-top: 6px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .di-m-ic { width: 32px; height: 32px; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,0.6); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .di-m-ic.on { background: rgba(46,232,109,0.22); color: #2EE86D; }
+  .di-m-ic.list { background: rgba(255,255,255,0.12); color: rgba(255,255,255,0.85); }
+  .di-m-ic.list.on { background: rgba(255,255,255,0.26); color: #fff; }
+  .di-m-sk { width: 36px; height: 36px; border: 0; border-radius: 999px; background: rgba(255,255,255,0.12); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .di-m-sk:hover { background: rgba(255,255,255,0.22); }
+  .di-m-pl { width: 44px; height: 44px; border: 0; border-radius: 999px; color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: transform 110ms ease; }
+  .di-m-pl:active { transform: scale(0.94); }
+  .di-drawer { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.12); flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .di-cats { display: flex; align-items: center; gap: 4px; overflow-x: auto; }
+  .di-cat { border: 0; border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 800; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.68); cursor: pointer; white-space: nowrap; }
+  .di-cat.on { background: #fff; color: #05080d; }
+  .di-up-btn { border: 0; border-radius: 999px; padding: 3px 8px; font-size: 10px; font-weight: 800; background: rgba(46,232,109,0.22); color: #2EE86D; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .di-list-scroll { flex: 1; overflow-y: auto; margin-top: 8px; padding-right: 2px; display: flex; flex-direction: column; gap: 4px; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.25) transparent; }
+  .di-yt-chip { padding: 4px 8px; border-radius: 999px; background: rgba(255,255,255,0.1); color: #fff; font-size: 10px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+  .di-yt-chip:hover { background: rgba(255,255,255,0.2); }
+  .di-tr-btn { width: 100%; border: 0; border-radius: 12px; padding: 6px 8px; background: transparent; color: #fff; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; }
+  .di-tr-btn:hover { background: rgba(255,255,255,0.08); }
+  .di-tr-btn.on { background: rgba(255,255,255,0.16); }
+  .di-tr-sw { width: 24px; height: 24px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  .toast { position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 60; background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 8px 20px rgba(0,0,0,0.2); animation: popIn 260ms ease; max-width: calc(100vw - 32px); text-align: center; line-height: 1.35; }
 
   /* Streak Up Overlay */
   .su-ov { position: fixed; inset: 0; z-index: 55; background: #FFFDF7; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 36px 24px; overflow: hidden; user-select: none; }
@@ -360,6 +494,12 @@
     </svg>
   </div>
 
+  <audio id="diAudioRemote" preload="none"></audio>
+  <audio id="diAudioLocal" preload="none"></audio>
+  <input id="diFileInput" type="file" accept="audio/*" multiple style="display:none;" />
+  <div id="diAura" class="di-aura" aria-hidden="true"></div>
+  <div id="diScrim" class="di-scrim" aria-hidden="true"></div>
+  <div id="diAppRoot" class="di-app is-compact hidden" role="region" aria-label="Dynamic Island Thử Thách 2027" aria-expanded="false" tabindex="0"></div>
   <div id="pinRoot" class="pin-ov" role="dialog" aria-modal="true"></div>
   <main class="wrap locked" id="app"></main>
   <div id="statsRoot" class="modal-bg hidden" role="dialog" aria-modal="true"></div>
@@ -583,6 +723,43 @@
       });
     } catch(e){}
   }
+  let tapticTimers = [];
+  function ensureTaptic(){
+    let lbl = document.getElementById('tt27-taptic-label');
+    if (lbl) return lbl;
+    const w = document.createElement('div');
+    w.setAttribute('aria-hidden', 'true');
+    w.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none;';
+    const inp = document.createElement('input');
+    inp.type = 'checkbox'; inp.id = 'tt27-taptic-switch'; inp.tabIndex = -1; inp.setAttribute('switch', '');
+    lbl = document.createElement('label'); lbl.id = 'tt27-taptic-label'; lbl.htmlFor = 'tt27-taptic-switch';
+    w.appendChild(inp); w.appendChild(lbl); document.body.appendChild(w);
+    return lbl;
+  }
+  function isIos(){
+    const ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function tapticSeq(delays){
+    tapticTimers.forEach(clearTimeout); tapticTimers = [];
+    const lbl = ensureTaptic();
+    delays.forEach(d => {
+      if (d <= 0) { try { lbl.click(); } catch(e){} }
+      else tapticTimers.push(setTimeout(() => { try { lbl.click(); } catch(e){} }, d));
+    });
+  }
+  function hapticOk(){
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([16,48,22]); } catch(e){} }
+    if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0, 95]);
+  }
+  function hapticErr(){
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate([45,50,45,50,60]); } catch(e){} }
+    if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0, 85, 170]);
+  }
+  function hapticTap(){
+    if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(8); } catch(e){} }
+    if (isIos() || typeof navigator.vibrate !== 'function') tapticSeq([0]);
+  }
 
   function getSummary(){
     const tk = fmtKey(new Date());
@@ -732,10 +909,10 @@
     stopCamScan();
     fidPhase = 'matched'; pinState = 'ok'; faceMsg = '';
     if (!isPin) playFidSfx();
-    if (navigator.vibrate) try { navigator.vibrate([18,28,18]); } catch(e){}
+    hapticOk();
     renderPin();
     setTimeout(()=>{ fidPhase = 'exit'; renderPin(); }, 720);
-    setTimeout(()=>{ unlocked = true; renderPin(); checkReminders(); }, 1140);
+    setTimeout(()=>{ unlocked = true; renderPin(); renderDi(); checkReminders(); }, 1140);
   }
   function runFid(scanMs, isPin){
     fidPhase = 'scanning';
@@ -749,6 +926,7 @@
     if (!faceOn) {
       if (!isAuto) {
         tone('sawtooth', 210, 140, 0.18, 0.08);
+        hapticErr();
         faceMsg = camSupported()
           ? 'Chưa thiết lập khuôn mặt. Hãy nhập PIN 8888 → Thống kê → Thiết lập Face ID.'
           : 'Mở trang web trên trình duyệt HTTPS có camera để thiết lập Face ID trong app.';
@@ -764,7 +942,7 @@
     const cam = await openCam();
     if (scanSession !== mySess || unlocked) { if (cam.stream) stopStream(cam.stream); return; }
     if (!cam.stream) {
-      stopCamScan(); fidPhase = 'idle'; faceMsg = cam.errorMessage || 'Không thể mở camera.'; renderPin(); return;
+      stopCamScan(); fidPhase = 'idle'; faceMsg = cam.errorMessage || 'Không thể mở camera.'; if (!isAuto) hapticErr(); renderPin(); return;
     }
     camStream = cam.stream;
     const vid = document.getElementById('pinCamVid');
@@ -784,6 +962,7 @@
         stopCamScan(); fidPhase = 'idle'; pinState = 'err';
         faceMsg = 'Chưa nhận diện đúng khuôn mặt. Bấm thử lại hoặc nhập PIN.';
         tone('sawtooth', 210, 140, 0.18, 0.08);
+        hapticErr();
         renderPin();
         setTimeout(()=>{ pinState = 'idle'; renderPin(); }, 520);
         return;
@@ -844,6 +1023,7 @@
     const setHint = (t) => { const el = document.getElementById('feHint'); if (el) el.textContent = t; };
     const showErr = (msg) => {
       stopStream(enrollStream); enrollStream = null;
+      hapticErr();
       const ov = document.getElementById('feOv');
       if (ov) { ov.className = 'fe-ov err'; ov.innerHTML = '<p style="font-size:12px;font-weight:700;color:#FF6B81;line-height:1.35;">'+escHtml(msg)+'</p>'; }
       setHint('Không thể thiết lập lúc này');
@@ -893,7 +1073,7 @@
               if (ov) { ov.style.display = 'flex'; ov.className = 'fe-ov blk'; ov.innerHTML = '<div class="fid-fw"><svg viewBox="0 0 76 76" width="92" height="92" fill="none"><circle cx="38" cy="38" r="29" stroke="#2EE86D" stroke-width="4.6"/><path d="M27 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M49 29.5V35.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round"/><path d="M38.5 29V41.5C38.5 43.2 37.2 44.5 35.4 44.5H34.2" stroke="#2EE86D" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M27.5 49.5C31.2 54.4 44.8 54.4 48.5 49.5" stroke="#2EE86D" stroke-width="4.6" stroke-linecap="round" class="fid-sm"/></svg></div>'; }
               const ft = document.getElementById('feFoot'); if (ft) ft.innerHTML = '<div class="fe-ok">✓ Tự động nhận diện mở khóa khi mở ứng dụng</div>';
               playFidSfx();
-              if (navigator.vibrate) try { navigator.vibrate([18,28,18]); } catch(e){}
+              hapticOk();
               renderStats();
               enrollFinishTimer = setTimeout(()=>{ closeEnroll(); showToast('Đã thiết lập Face ID trong app!'); }, 1150);
               return;
@@ -918,7 +1098,7 @@
       if (pinBuf === APP_PIN) {
         runFid(520, true);
       } else {
-        pinState = 'err'; tone('sawtooth', 210, 140, 0.18, 0.08); renderPin();
+        pinState = 'err'; tone('sawtooth', 210, 140, 0.18, 0.08); hapticErr(); renderPin();
         setTimeout(()=>{ pinBuf=''; pinState='idle'; renderPin(); }, 560);
       }
     } else renderPin();
@@ -1190,6 +1370,522 @@
     showToast('Đã tải file HTML!');
   }
 
+  const CURATED_MUSIC = [{"id":"neon-laser","title":"Neon Laser Horizon","artist":"Kevin MacLeod","category":"workout","bpm":160,"durationLabel":"2:59","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Neon%20Laser%20Horizon.mp3","colors":["#FF2E7E","#7C3AED"],"glow":"rgba(255, 46, 126, 0.42)","license":"CC BY 4.0"},{"id":"cyborg-ninja","title":"Cyborg Ninja","artist":"Kevin MacLeod","category":"workout","bpm":160,"durationLabel":"3:00","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cyborg%20Ninja.mp3","colors":["#FF5A1F","#FF1F42"],"glow":"rgba(255, 68, 34, 0.44)","license":"CC BY 4.0"},{"id":"cipher","title":"Cipher","artist":"Kevin MacLeod","category":"workout","bpm":150,"durationLabel":"3:51","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cipher2.mp3","colors":["#00D4FF","#2563EB"],"glow":"rgba(0, 212, 255, 0.42)","license":"CC BY 4.0"},{"id":"laser-groove","title":"Laser Groove","artist":"Kevin MacLeod","category":"workout","bpm":140,"durationLabel":"2:48","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Laser%20Groove.mp3","colors":["#2EE86D","#0EA5E9"],"glow":"rgba(46, 232, 109, 0.4)","license":"CC BY 4.0"},{"id":"werq","title":"Werq","artist":"Kevin MacLeod","category":"workout","bpm":125,"durationLabel":"2:42","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Werq.mp3","colors":["#F97316","#FACC15"],"glow":"rgba(249, 115, 22, 0.42)","license":"CC BY 4.0"},{"id":"miami-viceroy","title":"Miami Viceroy","artist":"Kevin MacLeod","category":"workout","bpm":124,"durationLabel":"4:28","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Miami%20Viceroy.mp3","colors":["#EC4899","#06B6D4"],"glow":"rgba(236, 72, 153, 0.42)","license":"CC BY 4.0"},{"id":"voxel-rev","title":"Voxel Revolution","artist":"Kevin MacLeod","category":"workout","bpm":122,"durationLabel":"2:10","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Voxel%20Revolution.mp3","colors":["#8B5CF6","#3B82F6"],"glow":"rgba(139, 92, 246, 0.42)","license":"CC BY 4.0"},{"id":"electro-cabello","title":"Electro Cabello","artist":"Kevin MacLeod","category":"workout","bpm":117,"durationLabel":"3:11","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Electro%20Cabello.mp3","colors":["#F43F5E","#FB923C"],"glow":"rgba(244, 63, 94, 0.42)","license":"CC BY 4.0"},{"id":"retrofuture","title":"RetroFuture Clean","artist":"Kevin MacLeod","category":"workout","bpm":91,"durationLabel":"3:26","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/RetroFuture%20Clean.mp3","colors":["#10B981","#6366F1"],"glow":"rgba(16, 185, 129, 0.42)","license":"CC BY 4.0"},{"id":"space-fighter","title":"Space Fighter Loop","artist":"Kevin MacLeod","category":"workout","bpm":95,"durationLabel":"1:41","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Space%20Fighter%20Loop.mp3","colors":["#EF4444","#6D28D9"],"glow":"rgba(239, 68, 68, 0.42)","license":"CC BY 4.0"},{"id":"soundhelix-1","title":"Pulse Drive (Electronic)","artist":"SoundHelix","category":"workout","durationLabel":"6:12","url":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3","colors":["#1CB0F6","#58CC02"],"glow":"rgba(28, 176, 246, 0.4)","license":"Free Sample"},{"id":"soundhelix-2","title":"Turbo Synth Beat","artist":"SoundHelix","category":"workout","durationLabel":"7:05","url":"https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3","colors":["#F59E0B","#EF4444"],"glow":"rgba(245, 158, 11, 0.4)","license":"Free Sample"},{"id":"chill-wave","title":"Chill Wave","artist":"Kevin MacLeod","category":"chill","bpm":100,"durationLabel":"4:00","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Chill%20Wave.mp3","colors":["#38BDF8","#818CF8"],"glow":"rgba(56, 189, 248, 0.4)","license":"CC BY 4.0"},{"id":"vibing-venus","title":"Vibing Over Venus","artist":"Kevin MacLeod","category":"chill","bpm":94,"durationLabel":"6:51","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Vibing%20Over%20Venus.mp3","colors":["#C084FC","#F472B6"],"glow":"rgba(192, 132, 252, 0.4)","license":"CC BY 4.0"},{"id":"beauty-flow","title":"Beauty Flow","artist":"Kevin MacLeod","category":"chill","bpm":108,"durationLabel":"7:13","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Beauty%20Flow.mp3","colors":["#34D399","#38BDF8"],"glow":"rgba(52, 211, 153, 0.4)","license":"CC BY 4.0"},{"id":"past-sadness","title":"Past Sadness","artist":"Kevin MacLeod","category":"chill","bpm":72,"durationLabel":"3:33","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Past%20Sadness.mp3","colors":["#64748B","#3B82F6"],"glow":"rgba(96, 165, 250, 0.4)","license":"CC BY 4.0"},{"id":"bleeping-demo","title":"Bleeping Demo","artist":"Kevin MacLeod","category":"chill","bpm":74,"durationLabel":"3:34","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bleeping%20Demo.mp3","colors":["#2DD4BF","#22C55E"],"glow":"rgba(45, 212, 191, 0.4)","license":"CC BY 4.0"},{"id":"deliberate-thought","title":"Deliberate Thought","artist":"Kevin MacLeod","category":"chill","bpm":69,"durationLabel":"2:57","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deliberate%20Thought.mp3","colors":["#6366F1","#A855F7"],"glow":"rgba(99, 102, 241, 0.4)","license":"CC BY 4.0"},{"id":"morning","title":"Morning","artist":"Kevin MacLeod","category":"chill","bpm":60,"durationLabel":"2:33","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Morning.mp3","colors":["#FCD34D","#60A5FA"],"glow":"rgba(252, 211, 77, 0.4)","license":"CC BY 4.0"},{"id":"floating-cities","title":"Floating Cities","artist":"Kevin MacLeod","category":"chill","bpm":120,"durationLabel":"3:04","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Floating%20Cities.mp3","colors":["#0EA5E9","#6366F1"],"glow":"rgba(14, 165, 233, 0.4)","license":"CC BY 4.0"},{"id":"cool-vibes","title":"Cool Vibes","artist":"Kevin MacLeod","category":"chill","bpm":83,"durationLabel":"3:38","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Cool%20Vibes.mp3","colors":["#F59E0B","#EC4899"],"glow":"rgba(245, 158, 11, 0.38)","license":"CC BY 4.0"},{"id":"ishikari-lore","title":"Ishikari Lore (Asian Zen)","artist":"Kevin MacLeod","category":"vibe","bpm":82,"durationLabel":"2:44","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Ishikari%20Lore.mp3","colors":["#FB7185","#FBBF24"],"glow":"rgba(251, 113, 133, 0.4)","license":"CC BY 4.0"},{"id":"night-vigil","title":"Night Vigil (Đêm khuya)","artist":"Kevin MacLeod","category":"vibe","bpm":54,"durationLabel":"4:48","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Night%20Vigil.mp3","colors":["#312E81","#06B6D4"],"glow":"rgba(99, 102, 241, 0.42)","license":"CC BY 4.0"},{"id":"funkorama","title":"Funkorama","artist":"Kevin MacLeod","category":"vibe","bpm":101,"durationLabel":"3:21","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Funkorama.mp3","colors":["#FB923C","#E11D48"],"glow":"rgba(251, 146, 60, 0.42)","license":"CC BY 4.0"},{"id":"loopster","title":"Loopster","artist":"Kevin MacLeod","category":"vibe","bpm":108,"durationLabel":"3:02","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Loopster.mp3","colors":["#4ADE80","#2563EB"],"glow":"rgba(74, 222, 128, 0.4)","license":"CC BY 4.0"},{"id":"bummin-tremelo","title":"Bummin on Tremelo","artist":"Kevin MacLeod","category":"vibe","bpm":120,"durationLabel":"3:12","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Bummin%20on%20Tremelo.mp3","colors":["#FDE047","#FB7185"],"glow":"rgba(253, 224, 71, 0.38)","license":"CC BY 4.0"},{"id":"carefree","title":"Carefree","artist":"Kevin MacLeod","category":"vibe","bpm":96,"durationLabel":"3:25","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/Carefree.mp3","colors":["#22D3EE","#4ADE80"],"glow":"rgba(34, 211, 238, 0.4)","license":"CC BY 4.0"},{"id":"acid-trumpet","title":"Acid Trumpet","artist":"Kevin MacLeod","category":"vibe","bpm":110,"durationLabel":"3:28","url":"https://incompetech.com/music/royalty-free/mp3-royaltyfree/AcidJazz.mp3","colors":["#A855F7","#F59E0B"],"glow":"rgba(168, 85, 247, 0.42)","license":"CC BY 4.0"}];
+  const REQ_SONGS = [{"title":"3 Strikes","artist":"Terror Jr","query":"Terror Jr 3 Strikes official audio","youtubeUrl":"https://www.youtube.com/results?search_query=Terror+Jr+3+Strikes+official+audio","colors":["#EC4899","#8B5CF6"]},{"title":"Để dành cho em","artist":"Dangrangto x DONAL","query":"Để dành cho em Dangrangto DONAL","youtubeUrl":"https://www.youtube.com/results?search_query=%C4%90%E1%BB%83+d%C3%A0nh+cho+em+Dangrangto+DONAL","colors":["#FF5A1F","#FACC15"]},{"title":"Thành Đô","artist":"Bản gốc / Remix","query":"Thành Đô music audio","youtubeUrl":"https://www.youtube.com/results?search_query=Th%C3%A0nh+%C4%90%C3%B4+nh%E1%BA%A1c","colors":["#06B6D4","#3B82F6"]}];
+  const CAT_LABELS = [{"id":"all","label":"Tất cả"},{"id":"workout","label":"Tập"},{"id":"chill","label":"Chill"},{"id":"vibe","label":"Vibe"},{"id":"local","label":"Máy"}];
+  const MUSIC_PREFS_KEY = 'tt27_music_prefs_v1';
+  const LOCAL_GRADS = [
+    { colors: ['#EC4899','#8B5CF6'], glow: 'rgba(236,72,153,0.44)' },
+    { colors: ['#2EE86D','#0EA5E9'], glow: 'rgba(46,232,109,0.42)' },
+    { colors: ['#FF5A1F','#FACC15'], glow: 'rgba(255,90,31,0.42)' },
+    { colors: ['#06B6D4','#6366F1'], glow: 'rgba(6,182,212,0.42)' }
+  ];
+  let mPrefs = {};
+  try { const rp = localStorage.getItem(MUSIC_PREFS_KEY); if (rp) mPrefs = JSON.parse(rp) || {}; } catch(e){}
+  let localTracks = [];
+  let mTrackId = (mPrefs.trackId && CURATED_MUSIC.some(t => t.id === mPrefs.trackId)) ? mPrefs.trackId : CURATED_MUSIC[0].id;
+  let mPlaying = false;
+  let mBuffering = false;
+  let mShuffle = Boolean(mPrefs.shuffle);
+  let mLoopOne = Boolean(mPrefs.loopOne);
+  let mCurTime = 0;
+  let mDur = 0;
+  let mErr = '';
+  let mWantPlay = false;
+  let mAudioCtx = null;
+  let mAnalyser = null;
+  let mLocalBound = false;
+  let mRaf = null;
+
+  let diExp = false;
+  let diTab = 'streak';
+  let diShowList = false;
+  let diCat = 'all';
+  let diCel = false;
+  let diCelTimer = null;
+  let diPressed = false;
+  let diDrag = null;
+  let diPtr = null;
+  let diLastKey = '';
+  let diBound = false;
+
+  const diFlameSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M12 2c1.8 3.2 5.5 5.6 5.5 10.2 0 3.7-2.6 6.8-5.5 6.8s-5.5-3.1-5.5-6.8c0-2 .9-3.9 2.2-5.4.1 1.1.7 1.9 1.5 2.3C9.6 6.8 10.4 4.2 12 2z"/></svg>';
+  const diFlameLgSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M12 2c1.8 3.2 5.5 5.6 5.5 10.2 0 3.7-2.6 6.8-5.5 6.8s-5.5-3.1-5.5-6.8c0-2 .9-3.9 2.2-5.4.1 1.1.7 1.9 1.5 2.3C9.6 6.8 10.4 4.2 12 2z"/></svg>';
+  const diMusicSvg = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+  const diDiscSvg = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M12 5a7 7 0 0 1 7 7" opacity="0.7"/></svg>';
+  const diStatsSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-7"/></svg>';
+  const diLockSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+  const diPrevSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>';
+  const diNextSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M16 6h2v12h-2zM6 6v12l8.5-6z"/></svg>';
+  const diPlaySvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="margin-left:2px;"><path d="M8 5v14l11-7z"/></svg>';
+  const diPauseSvg = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>';
+  const diShufSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>';
+  const diRepSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>';
+  const diListSvg = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15V6"/><path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/><path d="M12 12H3"/><path d="M16 6H3"/><path d="M12 18H3"/></svg>';
+
+  function fmtAud(sec){
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
+    return m + ':' + String(s).padStart(2, '0');
+  }
+  function allTracks(){ return localTracks.concat(CURATED_MUSIC); }
+  function curTrack(){
+    const list = allTracks();
+    return list.find(t => t.id === mTrackId) || CURATED_MUSIC[0];
+  }
+  function saveMPrefs(){
+    const t = curTrack();
+    if (t.isLocal) return;
+    try { localStorage.setItem(MUSIC_PREFS_KEY, JSON.stringify({ trackId: t.id, shuffle: mShuffle, loopOne: mLoopOne })); } catch(e){}
+  }
+  function audioElFor(t){ return document.getElementById(t.isLocal ? 'diAudioLocal' : 'diAudioRemote'); }
+  function stopOtherAud(isLocal){
+    const o = document.getElementById(isLocal ? 'diAudioRemote' : 'diAudioLocal');
+    if (o) o.pause();
+  }
+  function ensureLocalAnalyser(){
+    const el = document.getElementById('diAudioLocal');
+    if (!el || mLocalBound) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      mAudioCtx = new AC();
+      mAnalyser = mAudioCtx.createAnalyser();
+      mAnalyser.fftSize = 64;
+      mAnalyser.smoothingTimeConstant = 0.72;
+      const src = mAudioCtx.createMediaElementSource(el);
+      src.connect(mAnalyser);
+      mAnalyser.connect(mAudioCtx.destination);
+      mLocalBound = true;
+    } catch(e){}
+  }
+  function syncFftLoop(){
+    if (mRaf) { cancelAnimationFrame(mRaf); mRaf = null; }
+    const t = curTrack();
+    if (!mPlaying || !t.isLocal || !mAnalyser) return;
+    const data = new Uint8Array(mAnalyser.frequencyBinCount);
+    const bins = [1,3,5,8,12,16];
+    const tick = () => {
+      if (!mPlaying || !curTrack().isLocal || !mAnalyser) { mRaf = null; return; }
+      mAnalyser.getByteFrequencyData(data);
+      const bars = document.querySelectorAll('#diAppRoot .di-eq-b');
+      bars.forEach((b, i) => {
+        const v = Math.min(1, (data[bins[i % bins.length]] || 0) / 220);
+        b.style.animation = 'none';
+        b.style.height = Math.max(20, Math.round(v * 100)) + '%';
+      });
+      mRaf = requestAnimationFrame(tick);
+    };
+    mRaf = requestAnimationFrame(tick);
+  }
+  function updateMediaSession(){
+    if (!('mediaSession' in navigator)) return;
+    const t = curTrack();
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist + ' · Thử Thách 2027', album: 'Dynamic Island Player' });
+      navigator.mediaSession.setActionHandler('play', ()=>{ if (!mPlaying) toggleMusic(); });
+      navigator.mediaSession.setActionHandler('pause', ()=>{ if (mPlaying) toggleMusic(); });
+      navigator.mediaSession.setActionHandler('previoustrack', ()=>stepTrack(-1));
+      navigator.mediaSession.setActionHandler('nexttrack', ()=>stepTrack(1));
+    } catch(e){}
+  }
+  function updateScrubUi(){
+    const inp = document.getElementById('diScrub');
+    const cEl = document.getElementById('diCurTime');
+    const dEl = document.getElementById('diDurTime');
+    const t = curTrack();
+    const pct = mDur > 0 ? Math.min(100, (mCurTime / mDur) * 100) : 0;
+    if (inp) {
+      inp.max = String(mDur > 0 ? mDur : 100);
+      inp.value = String(mDur > 0 ? Math.min(mCurTime, mDur) : 0);
+      inp.style.background = 'linear-gradient(90deg, ' + t.colors[0] + ' ' + pct + '%, rgba(255,255,255,0.2) ' + pct + '%)';
+    }
+    if (cEl) cEl.textContent = fmtAud(mCurTime);
+    if (dEl) dEl.textContent = mErr ? mErr : (mDur > 0 ? fmtAud(mDur) : (t.durationLabel || '0:00'));
+  }
+  async function loadPlayTrack(t, autoPlay){
+    mErr = ''; mCurTime = 0; mDur = 0;
+    stopOtherAud(Boolean(t.isLocal));
+    const el = audioElFor(t);
+    if (!el) return;
+    el.loop = mLoopOne;
+    if (el.src !== t.url) { el.src = t.url; el.load(); }
+    if (autoPlay) {
+      mWantPlay = true; mBuffering = true; renderDi();
+      if (t.isLocal) { ensureLocalAnalyser(); if (mAudioCtx && mAudioCtx.state === 'suspended') { try { await mAudioCtx.resume(); } catch(e){} } }
+      try { await el.play(); mPlaying = true; mBuffering = false; }
+      catch(e) { mPlaying = false; mBuffering = false; mErr = 'Không phát được bài này.'; }
+    } else {
+      mWantPlay = false; el.pause(); mPlaying = false; mBuffering = false;
+    }
+    updateMediaSession();
+    renderDi();
+    syncFftLoop();
+  }
+  function selectTrack(t){
+    hapticTap();
+    mTrackId = t.id;
+    saveMPrefs();
+    loadPlayTrack(t, true);
+  }
+  function toggleMusic(){
+    hapticTap();
+    const t = curTrack();
+    const el = audioElFor(t);
+    if (!el) return;
+    if (mPlaying) { mWantPlay = false; el.pause(); mPlaying = false; mBuffering = false; renderDi(); syncFftLoop(); return; }
+    stopOtherAud(Boolean(t.isLocal));
+    if (!el.src || el.src !== t.url) { loadPlayTrack(t, true); return; }
+    mWantPlay = true; mErr = ''; mBuffering = true; renderDi();
+    if (t.isLocal) { ensureLocalAnalyser(); if (mAudioCtx && mAudioCtx.state === 'suspended') mAudioCtx.resume().catch(()=>{}); }
+    el.play().then(()=>{ mPlaying = true; mBuffering = false; updateMediaSession(); renderDi(); syncFftLoop(); }).catch(()=>{ mPlaying = false; mBuffering = false; mErr = 'Thử bài khác hoặc tải MP3.'; renderDi(); });
+  }
+  function stepTrack(dir){
+    hapticTap();
+    const list = allTracks();
+    if (!list.length) return;
+    let nextIdx = 0;
+    const curIdx = list.findIndex(x => x.id === mTrackId);
+    if (mShuffle && list.length > 1) {
+      nextIdx = Math.floor(Math.random() * list.length);
+      if (nextIdx === curIdx) nextIdx = (curIdx + 1) % list.length;
+    } else {
+      nextIdx = (curIdx + dir + list.length) % list.length;
+    }
+    selectTrack(list[nextIdx]);
+  }
+  function eqHtml(t, compact){
+    const n = compact ? 5 : 6;
+    const delays = [0,0.14,0.28,0.09,0.22,0.34];
+    const durs = [0.68,0.56,0.78,0.62,0.72,0.6];
+    let bars = '';
+    for (let i=0; i<n; i++) {
+      bars += '<span class="di-eq-b" style="background:linear-gradient(180deg,' + t.colors[0] + ',' + t.colors[1] + ');animation-delay:' + delays[i] + 's;animation-duration:' + durs[i] + 's;"></span>';
+    }
+    return '<span class="di-eq' + (compact ? ' sm' : '') + (mPlaying ? ' on' : '') + '" aria-hidden="true">' + bars + '</span>';
+  }
+  function diRubber(delta, max){
+    const sign = delta < 0 ? -1 : 1;
+    const abs = Math.abs(delta);
+    return sign * ((1 - 1 / ((abs * 0.55) / max + 1)) * max);
+  }
+  function nextRemTime(){
+    const now = new Date();
+    const cur = now.getHours() * 60 + now.getMinutes();
+    const sorted = normRT(state.reminderTimes);
+    for (let i=0; i<sorted.length; i++) {
+      const p = sorted[i].split(':').map(Number);
+      if (p[0] * 60 + p[1] > cur) return sorted[i];
+    }
+    return sorted[0] || null;
+  }
+  function applyDiTransform(){
+    const el = document.getElementById('diAppRoot');
+    if (!el) return;
+    const t = curTrack();
+    el.style.setProperty('--di-glow', t.glow);
+    const active = Boolean(diDrag && diDrag.active);
+    const dx = active ? diDrag.x : 0;
+    const dy = active ? diDrag.y : 0;
+    const dragStretch = active ? Math.max(0, Math.min(28, diExp ? -dy * 0.45 : dy * 0.45)) : 0;
+    const sx = active ? 1 + (diExp ? -dy * 0.0009 : dy * 0.0014) - Math.abs(dx) * 0.0012 : diPressed ? (diExp ? 0.985 : 0.95) : 1;
+    const sy = active ? 1 + (diExp ? -dy * 0.001 : dy * 0.0022) : diPressed ? (diExp ? 0.985 : 1.04) : 1;
+    const ty = (diExp ? 4 : 0) + dy * 0.42 + dragStretch * 0.1;
+    el.style.transform = 'translate3d(calc(-50% + ' + dx.toFixed(1) + 'px), ' + ty.toFixed(1) + 'px, 0) scale(' + sx.toFixed(3) + ', ' + sy.toFixed(3) + ')';
+    el.style.transition = active
+      ? 'width 420ms cubic-bezier(0.32,1.24,0.44,1), height 420ms cubic-bezier(0.32,1.24,0.44,1), border-radius 420ms cubic-bezier(0.32,1.24,0.44,1)'
+      : '';
+  }
+  function setDiExp(next){
+    if (diExp === next) return;
+    diExp = next;
+    if (!next) diShowList = false;
+    hapticTap();
+    renderDi();
+  }
+  function setDiTab(tab){
+    if (diTab === tab) return;
+    diTab = tab;
+    if (tab === 'streak') diShowList = false;
+    hapticTap();
+    renderDi();
+  }
+  function pulseDiCel(){
+    if (diCelTimer) clearTimeout(diCelTimer);
+    diCel = true; diExp = false; diShowList = false;
+    renderDi();
+    diCelTimer = setTimeout(()=>{ diCel = false; renderDi(); }, 1850);
+  }
+  function bindDiEvents(){
+    if (diBound) return;
+    const el = document.getElementById('diAppRoot');
+    if (!el) return;
+    diBound = true;
+    const bindAud = (id, isLocalEl) => {
+      const a = document.getElementById(id);
+      if (!a) return;
+      a.addEventListener('timeupdate', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl) return; mCurTime = a.currentTime || 0; updateScrubUi(); });
+      a.addEventListener('loadedmetadata', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl) return; mDur = a.duration || 0; updateScrubUi(); });
+      a.addEventListener('waiting', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl) return; if (mWantPlay) { mBuffering = true; renderDi(); } });
+      a.addEventListener('playing', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl) return; mBuffering = false; mPlaying = true; mErr = ''; renderDi(); syncFftLoop(); });
+      a.addEventListener('pause', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl) return; if (!mWantPlay) { mPlaying = false; renderDi(); syncFftLoop(); } });
+      a.addEventListener('ended', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl) return; if (!mLoopOne) stepTrack(1); });
+      a.addEventListener('error', ()=>{ if (Boolean(curTrack().isLocal) !== isLocalEl || !mWantPlay) return; mBuffering = false; mPlaying = false; mErr = 'Lỗi tải nhạc — thử bài khác.'; renderDi(); });
+    };
+    bindAud('diAudioRemote', false);
+    bindAud('diAudioLocal', true);
+    const fi = document.getElementById('diFileInput');
+    if (fi) fi.addEventListener('change', ()=>{
+      const files = fi.files;
+      if (!files || !files.length) return;
+      const added = [];
+      for (let i=0; i<files.length; i++) {
+        const f = files[i];
+        const url = URL.createObjectURL(f);
+        const pal = LOCAL_GRADS[(localTracks.length + i) % LOCAL_GRADS.length];
+        const nm = f.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        added.push({ id: 'local-' + Date.now() + '-' + i, title: nm || 'Nhạc của bạn', artist: 'Nhạc từ máy', category: 'local', url, colors: pal.colors, glow: pal.glow, isLocal: true });
+      }
+      fi.value = '';
+      if (added.length) { localTracks = added.concat(localTracks); diCat = 'local'; selectTrack(added[0]); }
+    });
+    el.addEventListener('keydown', (e)=>{
+      if (e.target !== el) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setDiExp(!diExp); }
+    });
+    el.addEventListener('pointerdown', (e)=>{
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const t = e.target;
+      const onInt = Boolean(t && t.closest && t.closest('button, input, a, .di-list-scroll'));
+      diPtr = { id: e.pointerId, startX: e.clientX, startY: e.clientY, moved: false, onInt };
+      if (!onInt) {
+        diPressed = true;
+        diDrag = { x: 0, y: 0, active: true };
+        try { el.setPointerCapture(e.pointerId); } catch(err){}
+        applyDiTransform();
+      }
+    });
+    el.addEventListener('pointermove', (e)=>{
+      if (!diPtr || diPtr.id !== e.pointerId || diPtr.onInt) return;
+      const dx = e.clientX - diPtr.startX;
+      const dy = e.clientY - diPtr.startY;
+      if (Math.hypot(dx, dy) > 7) diPtr.moved = true;
+      diDrag = {
+        x: diRubber(dx, diExp ? 38 : 26),
+        y: diExp ? diRubber(dy, dy < 0 ? 52 : 22) : diRubber(dy, dy > 0 ? 58 : 16),
+        active: true
+      };
+      applyDiTransform();
+    });
+    const finishPtr = (e, cancelled) => {
+      if (!diPtr || diPtr.id !== e.pointerId) return;
+      const p = diPtr; diPtr = null; diPressed = false;
+      const dx = e.clientX - p.startX;
+      const dy = e.clientY - p.startY;
+      diDrag = null;
+      applyDiTransform();
+      if (p.onInt || cancelled) return;
+      if (!p.moved) { setDiExp(!diExp); return; }
+      if (diExp && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.25) { setDiTab(dx < 0 ? 'music' : 'streak'); return; }
+      if (!diExp && dy > 26) setDiExp(true);
+      else if (diExp && dy < -26) setDiExp(false);
+    };
+    el.addEventListener('pointerup', (e)=>finishPtr(e, false));
+    el.addEventListener('pointercancel', (e)=>finishPtr(e, true));
+    document.addEventListener('pointerdown', (e)=>{
+      if (!diExp || !unlocked) return;
+      if (!el.contains(e.target)) setDiExp(false);
+    });
+    window.addEventListener('keydown', (e)=>{
+      if (diExp && unlocked && e.key === 'Escape') setDiExp(false);
+    });
+  }
+  function renderDi(){
+    bindDiEvents();
+    const el = document.getElementById('diAppRoot');
+    const scrim = document.getElementById('diScrim');
+    const aura = document.getElementById('diAura');
+    if (!el || !scrim || !aura) return;
+    if (!unlocked) {
+      el.classList.add('hidden');
+      scrim.classList.remove('on');
+      aura.classList.remove('is-on');
+      return;
+    }
+    const s = getSummary();
+    const t = curTrack();
+    const isDone = s.completed;
+    const compTime = isDone && s.completedAt ? fmtTime(s.completedAt) : '';
+    const nxt = nextRemTime();
+    aura.style.background = 'radial-gradient(ellipse at center, ' + t.glow + ' 0%, transparent 72%)';
+    aura.classList.toggle('is-on', mPlaying);
+    const cls = 'di-app ' + (diExp ? (diTab === 'music' ? (diShowList ? 'is-expanded is-list-exp' : 'is-expanded is-music-exp') : 'is-expanded') : diCel ? 'is-celebrate' : mPlaying ? 'is-playing' : 'is-compact');
+    el.className = cls;
+    el.setAttribute('aria-expanded', diExp ? 'true' : 'false');
+    scrim.classList.toggle('on', diExp);
+    applyDiTransform();
+    const key = [diExp?1:0, diTab, diShowList?1:0, diCat, diCel?1:0, s.streak, s.dayNum, isDone?1:0, compTime, nxt||'', t.id, mPlaying?1:0, mBuffering?1:0, mShuffle?1:0, mLoopOne?1:0, mErr, localTracks.length].join('|');
+    if (key === diLastKey || (diDrag && diDrag.active)) return;
+    diLastKey = key;
+    const baseShell = '<span class="di-app-sheen" aria-hidden="true"></span><span class="di-app-lens" aria-hidden="true"></span>';
+    if (!diExp && !diCel && !mPlaying) {
+      el.innerHTML = baseShell
+        + '<div class="di-compact-row">'
+        + '<span style="display:inline-flex;align-items:center;gap:6px;min-width:0;">'
+        + '<span class="di-fl' + (isDone ? ' done' : '') + '">' + diFlameSvg + '</span>'
+        + '<span class="di-num">' + s.streak + '</span></span>'
+        + '<span style="display:inline-flex;align-items:center;gap:6px;margin-right:16px;color:rgba(255,255,255,0.45);">'
+        + diMusicSvg + (isDone ? '<span class="di-chk-sm">✓</span>' : '<span class="di-dot-y"></span>')
+        + '</span></div>';
+      return;
+    }
+    if (!diExp && !diCel && mPlaying) {
+      el.innerHTML = baseShell
+        + '<div class="di-compact-row">'
+        + '<span style="display:inline-flex;align-items:center;gap:8px;min-width:0;">'
+        + '<span class="di-m-disc-sm di-disc-spin" style="background:linear-gradient(135deg,' + t.colors[0] + ',' + t.colors[1] + ');box-shadow:0 0 10px ' + t.glow + ';"><span style="width:6px;height:6px;border-radius:999px;background:rgba(0,0,0,0.82);"></span></span>'
+        + '<span style="font-family:var(--font-display);font-size:13px;font-weight:800;color:#fff;max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(t.title) + '</span></span>'
+        + '<span style="display:inline-flex;align-items:center;margin-right:16px;">' + eqHtml(t, true) + '</span>'
+        + '</div>';
+      syncFftLoop();
+      return;
+    }
+    if (!diExp && diCel) {
+      el.innerHTML = baseShell
+        + '<div class="di-cel-row">'
+        + '<span class="di-chk-md fid-fw">✓</span>'
+        + '<span class="di-num" style="color:#2EE86D;white-space:nowrap;">Đã xong · ' + s.streak + ' ngày!</span>'
+        + '</div>';
+      return;
+    }
+    const tabsHtml = '<div class="di-tabs-row">'
+      + '<div class="di-tabs">'
+      + '<button type="button" class="di-tab-pill' + (diTab==='streak'?' on':'') + '" id="diTabStreak">' + diFlameSvg + '<span>Chuỗi</span></button>'
+      + '<button type="button" class="di-tab-pill' + (diTab==='music'?' on':'') + '" id="diTabMusic">' + diMusicSvg + '<span>Nhạc</span>' + (mPlaying ? '<span style="width:6px;height:6px;border-radius:999px;background:#2EE86D;"></span>' : '') + '</button>'
+      + '</div><span style="font-size:10px;font-weight:700;color:rgba(255,255,255,0.4);margin-right:16px;white-space:nowrap;">Vuốt ngang đổi tab</span></div>';
+    if (diTab === 'streak') {
+      const desc = isDone
+        ? 'Đã hoàn thành 50 cái chống đẩy &amp; không 18+ hôm nay.'
+        : nxt ? '50 cái chống đẩy &amp; không 18+ · Nhắc lúc ' + nxt : 'Hoàn thành 50 cái chống đẩy &amp; không xem 18+ hôm nay.';
+      el.innerHTML = baseShell + '<div class="di-exp-inner">' + tabsHtml
+        + '<div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;">'
+        + '<div><div class="di-exp-top">'
+        + '<div style="display:flex;align-items:center;gap:10px;min-width:0;">'
+        + '<div class="di-exp-ic' + (isDone ? ' done' : '') + '">' + diFlameLgSvg + '</div>'
+        + '<div style="text-align:left;min-width:0;">'
+        + '<div style="font-size:11px;font-weight:700;color:rgba(255,255,255,0.55);line-height:1;">Thử Thách 2027 · Ngày ' + s.dayNum + '</div>'
+        + '<div style="font-family:var(--font-display);font-size:18px;font-weight:800;color:#fff;line-height:1.15;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;">' + s.streak + ' ngày liên tiếp</div>'
+        + '</div></div>'
+        + '<span class="di-badge' + (isDone ? ' done' : '') + '">' + (isDone ? (compTime ? 'Xong ' + compTime : 'Đã xong') : 'Chưa xong') + '</span></div>'
+        + '<p style="text-align:left;font-size:11.5px;font-weight:600;color:rgba(255,255,255,0.65);margin-top:8px;line-height:1.3;">' + desc + '</p></div>'
+        + '<div class="di-act-row">'
+        + (!isDone ? '<button type="button" class="di-btn-ok" id="diBtnOk">✓ Hoàn thành</button>' : '')
+        + '<button type="button" class="di-btn-g' + (isDone ? ' grow' : '') + '" id="diBtnStats">' + diStatsSvg + '<span>Thống kê</span></button>'
+        + '<button type="button" class="di-btn-lk" id="diBtnLock" aria-label="Khóa ứng dụng">' + diLockSvg + '</button>'
+        + '</div></div><span class="di-grab-bar" aria-hidden="true"></span></div>';
+    } else {
+      const pct = mDur > 0 ? Math.min(100, (mCurTime / mDur) * 100) : 0;
+      const filtered = diCat === 'all' ? allTracks() : allTracks().filter(x => x.category === diCat);
+      let drawerHtml = '';
+      if (diShowList) {
+        const ytHtml = diCat === 'all'
+          ? '<div style="padding-bottom:6px;margin-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.1);">'
+            + '<div style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,0.45);text-align:left;margin-bottom:4px;">Nhạc bản quyền · mở YouTube hoặc tải MP3 ở trên</div>'
+            + '<div style="display:flex;flex-wrap:wrap;gap:4px;">'
+            + REQ_SONGS.map(rs => '<a class="di-yt-chip" href="' + rs.youtubeUrl + '" target="_blank" rel="noopener noreferrer"><span style="width:7px;height:7px;border-radius:999px;background:linear-gradient(135deg,' + rs.colors[0] + ',' + rs.colors[1] + ');"></span>' + escHtml(rs.title) + ' ↗</a>').join('')
+            + '</div></div>' : '';
+        const listBody = !filtered.length
+          ? '<p style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.5);padding:16px 0;text-align:center;">Chưa có nhạc từ máy. Bấm nút <b>+ MP3</b> để thêm nhé!</p>'
+          : filtered.map(tr => {
+              const act = tr.id === mTrackId;
+              return '<button type="button" class="di-tr-btn' + (act?' on':'') + '" data-tr-id="' + escHtml(tr.id) + '">'
+                + '<span style="display:flex;align-items:center;gap:8px;min-width:0;">'
+                + '<span class="di-tr-sw" style="background:linear-gradient(135deg,' + tr.colors[0] + ',' + tr.colors[1] + ');">' + diMusicSvg + '</span>'
+                + '<span style="min-width:0;">'
+                + '<span style="display:block;font-size:11.5px;font-weight:700;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:' + (act?'#2EE86D':'#fff') + ';">' + escHtml(tr.title) + '</span>'
+                + '<span style="display:block;font-size:9.5px;font-weight:600;color:rgba(255,255,255,0.5);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(tr.artist) + (tr.bpm ? ' · ' + tr.bpm + ' BPM' : '') + '</span>'
+                + '</span></span>'
+                + '<span style="font-size:9.5px;font-weight:700;color:rgba(255,255,255,0.45);flex-shrink:0;font-variant-numeric:tabular-nums;">' + (act && mPlaying ? '▶' : (tr.durationLabel || 'MP3')) + '</span></button>';
+            }).join('');
+        drawerHtml = '<div class="di-drawer">'
+          + '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">'
+          + '<div class="di-cats">' + CAT_LABELS.map(c => '<button type="button" class="di-cat' + (diCat===c.id?' on':'') + '" data-di-cat="' + c.id + '">' + escHtml(c.label) + '</button>').join('') + '</div>'
+          + '<button type="button" class="di-up-btn" id="diUpBtn">+ MP3</button></div>'
+          + '<div class="di-list-scroll">' + ytHtml + listBody + '</div></div>';
+      }
+      el.innerHTML = baseShell + '<div class="di-exp-inner">' + tabsHtml
+        + '<div style="flex:1;display:flex;flex-direction:column;min-height:0;">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">'
+        + '<div style="display:flex;align-items:center;gap:10px;min-width:0;">'
+        + '<div class="di-m-art' + (mPlaying?' di-art-pulse':'') + '" style="background:linear-gradient(135deg,' + t.colors[0] + ',' + t.colors[1] + ');box-shadow:' + (mPlaying?'0 0 20px ' + t.glow:'none') + ';"><span class="' + (mPlaying?'di-disc-spin':'') + '" style="display:flex;">' + diDiscSvg + '</span></div>'
+        + '<div style="text-align:left;min-width:0;">'
+        + '<div style="font-family:var(--font-display);font-size:16px;font-weight:800;color:#fff;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + escHtml(t.title) + '</div>'
+        + '<div style="font-size:11px;font-weight:600;color:rgba(255,255,255,0.6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px;">' + escHtml(t.artist) + (t.bpm ? ' · ' + t.bpm + ' BPM' : '') + (t.isLocal ? ' · FFT' : ' · Free') + '</div>'
+        + '</div></div>' + eqHtml(t, false) + '</div>'
+        + '<div style="margin-top:10px;">'
+        + '<input type="range" id="diScrub" class="di-scrub" min="0" max="' + (mDur>0?mDur:100) + '" step="0.5" value="' + (mDur>0?Math.min(mCurTime,mDur):0) + '" style="background:linear-gradient(90deg,' + t.colors[0] + ' ' + pct + '%,rgba(255,255,255,0.2) ' + pct + '%);" aria-label="Tua nhạc" />'
+        + '<div style="display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:rgba(255,255,255,0.5);font-variant-numeric:tabular-nums;margin-top:3px;"><span id="diCurTime">' + fmtAud(mCurTime) + '</span><span id="diDurTime" style="' + (mErr?'color:#FF6B81;':'') + '">' + (mErr ? escHtml(mErr) : (mDur>0?fmtAud(mDur):(t.durationLabel||'0:00'))) + '</span></div>'
+        + '</div>'
+        + '<div class="di-t-row">'
+        + '<button type="button" class="di-m-ic' + (mShuffle?' on':'') + '" id="diShuf" aria-label="Ngẫu nhiên">' + diShufSvg + '</button>'
+        + '<div style="display:flex;align-items:center;gap:10px;">'
+        + '<button type="button" class="di-m-sk" id="diPrev" aria-label="Bài trước">' + diPrevSvg + '</button>'
+        + '<button type="button" class="di-m-pl" id="diPlay" aria-label="' + (mPlaying?'Tạm dừng':'Phát nhạc') + '" style="background:linear-gradient(135deg,' + t.colors[0] + ',' + t.colors[1] + ');box-shadow:0 6px 20px ' + t.glow + ';">' + (mBuffering ? '…' : (mPlaying ? diPauseSvg : diPlaySvg)) + '</button>'
+        + '<button type="button" class="di-m-sk" id="diNext" aria-label="Bài tiếp theo">' + diNextSvg + '</button>'
+        + '</div>'
+        + '<div style="display:flex;align-items:center;gap:4px;">'
+        + '<button type="button" class="di-m-ic' + (mLoopOne?' on':'') + '" id="diRep" aria-label="Lặp 1 bài">' + diRepSvg + '</button>'
+        + '<button type="button" class="di-m-ic list' + (diShowList?' on':'') + '" id="diListBtn" aria-label="Danh sách nhạc">' + diListSvg + '</button>'
+        + '</div></div>'
+        + drawerHtml + '</div><span class="di-grab-bar" aria-hidden="true"></span></div>';
+      syncFftLoop();
+    }
+    const ts = document.getElementById('diTabStreak'); if (ts) ts.onclick = (ev)=>{ ev.stopPropagation(); setDiTab('streak'); };
+    const tm = document.getElementById('diTabMusic'); if (tm) tm.onclick = (ev)=>{ ev.stopPropagation(); setDiTab('music'); };
+    const okBtn = document.getElementById('diBtnOk');
+    if (okBtn) okBtn.onclick = (ev)=>{
+      ev.stopPropagation(); hapticTap();
+      const cur = getSummary();
+      if (cur.completed) { setDiExp(false); spawnFlex(); if (!showQuoteCard) { showQuoteCard = true; render(); } return; }
+      const completedAt = new Date().toISOString();
+      state.records[cur.activeKey] = { completed: true, completedAt };
+      remBanner = ''; saveState();
+      const next = getSummary();
+      pulseDiCel(); render();
+      triggerSu(Math.max(1, next.streak), next.activeKey);
+      if (cloudBridge && cloudUser) cloudBridge.pushRecord(cur.activeKey, completedAt);
+    };
+    const stBtn = document.getElementById('diBtnStats');
+    if (stBtn) stBtn.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); diExp = false; renderDi(); statsOpen = true; renderStats(); };
+    const lkBtn = document.getElementById('diBtnLock');
+    if (lkBtn) lkBtn.onclick = (ev)=>{
+      ev.stopPropagation(); hapticTap();
+      diExp = false; diCel = false; diShowList = false;
+      if (diCelTimer) { clearTimeout(diCelTimer); diCelTimer = null; }
+      statsOpen = false; renderStats(); closeEnroll(); stopCamScan();
+      unlocked = false; pinBuf = ''; pinState = 'idle'; fidPhase = 'idle'; faceMsg = '';
+      renderDi(); renderPin();
+    };
+    const sc = document.getElementById('diScrub');
+    if (sc) {
+      sc.onclick = (ev)=>ev.stopPropagation();
+      sc.oninput = ()=>{ const val = Number(sc.value); const a = audioElFor(curTrack()); if (a && isFinite(val)) { a.currentTime = val; mCurTime = val; updateScrubUi(); } };
+    }
+    const sh = document.getElementById('diShuf'); if (sh) sh.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); mShuffle = !mShuffle; saveMPrefs(); renderDi(); };
+    const rp = document.getElementById('diRep'); if (rp) rp.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); mLoopOne = !mLoopOne; const a1 = document.getElementById('diAudioRemote'), a2 = document.getElementById('diAudioLocal'); if (a1) a1.loop = mLoopOne; if (a2) a2.loop = mLoopOne; saveMPrefs(); renderDi(); };
+    const pr = document.getElementById('diPrev'); if (pr) pr.onclick = (ev)=>{ ev.stopPropagation(); stepTrack(-1); };
+    const nx = document.getElementById('diNext'); if (nx) nx.onclick = (ev)=>{ ev.stopPropagation(); stepTrack(1); };
+    const pl = document.getElementById('diPlay'); if (pl) pl.onclick = (ev)=>{ ev.stopPropagation(); toggleMusic(); };
+    const lb = document.getElementById('diListBtn'); if (lb) lb.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); diShowList = !diShowList; renderDi(); };
+    const up = document.getElementById('diUpBtn'); if (up) up.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); const f = document.getElementById('diFileInput'); if (f) f.click(); };
+    el.querySelectorAll('[data-di-cat]').forEach(btn=>{
+      btn.onclick = (ev)=>{ ev.stopPropagation(); hapticTap(); diCat = btn.getAttribute('data-di-cat') || 'all'; renderDi(); };
+    });
+    el.querySelectorAll('[data-tr-id]').forEach(btn=>{
+      btn.onclick = (ev)=>{ ev.stopPropagation(); const id = btn.getAttribute('data-tr-id'); const tr = allTracks().find(x => x.id === id); if (tr) selectTrack(tr); };
+    });
+  }
+
   function render(){
     const s = getSummary();
     const meta = 'Bắt đầu ' + fmtFull(START_DATE) + (s.isBefore ? ' · Còn ' + s.daysUntil + ' ngày nữa' : '');
@@ -1227,6 +1923,7 @@
       saveState();
       const next = getSummary();
       render();
+      pulseDiCel();
       triggerSu(Math.max(1, next.streak), next.activeKey);
       if (cloudBridge && cloudUser) cloudBridge.pushRecord(cur.activeKey, completedAt);
     };
@@ -1239,6 +1936,7 @@
       else showToast('Cần mở qua link web (https) để liên kết Google.');
     };
     document.getElementById('btnExport').onclick = exportSelfHtml;
+    renderDi();
   }
 
   window.__TT27__ = {
@@ -1263,6 +1961,7 @@
 
   renderPin();
   render();
+  renderDi();
   if (faceIsEnrolled() && camSupported()) {
     setTimeout(() => startFaceScan(true), 260);
   }
